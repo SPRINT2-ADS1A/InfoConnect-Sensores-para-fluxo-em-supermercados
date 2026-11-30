@@ -1,4 +1,3 @@
-
 // var ambiente_processo = 'producao';
 var ambiente_processo = 'desenvolvimento';
 
@@ -17,17 +16,16 @@ var HOST_APP = process.env.APP_HOST;
 var app = express();
 
 var usuarioRouter = require("./src/routes/usuarios");
+var medidasRouter = require("./src/routes/medidas");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// A dashboard do grupo esta na pasta DASH, ao lado de public.
-app.use("/DASH", express.static(path.join(__dirname, "DASH")));
-
 app.use(cors());
 
 app.use("/usuarios", usuarioRouter);
+app.use("/medidas", medidasRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
@@ -38,12 +36,10 @@ app.listen(PORTA_APP, function () {
     #######  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##      ##
     ### ###  ##       ##  ##            ## ##    ##  ##     ##     ##  ##             ####      ##     ##
     ##   ##  ######   #####             ####     ##  ##     ##     ##  ##              ##      ####    ######
-
-    Servidor do seu site já está rodando!
-    Acesse: http://${HOST_APP}:${PORTA_APP}
-
-    Ambiente: ${process.env.AMBIENTE_PROCESSO}
-
-    Para alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'
-    `);
+    \n\n\n
+    Servidor do seu site já está rodando! Acesse o caminho a seguir para visualizar .: http://${HOST_APP}:${PORTA_APP} :. \n\n
+    Você está rodando sua aplicação em ambiente de .:${process.env.AMBIENTE_PROCESSO}:. \n\n
+    \tSe .:desenvolvimento:. você está se conectando ao banco local. \n
+    \tSe .:producao:. você está se conectando ao banco remoto. \n\n
+    \t\tPara alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'\n\n`);
 });

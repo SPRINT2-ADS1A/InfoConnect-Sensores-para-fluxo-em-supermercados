@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/css/style-dashboard.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Mostra os valores sobre as barras e dentro da pizza. -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+    <title>Dashboard</title>
+  <link rel="stylesheet" href="/css/equipe.css" />
+  </head>   
+
+  <body>
+    <header>
+      <div class="logo-container">
+  <a href="/index.html"><img src="/img/logoCompleta.png" alt="InfoConnect" class="logoimagem" /></a>
+</div>
+
+      <nav class="nav-bar">
+        <ul>
+          <li><a href="/index.html">Home</a></li>
+          <li><a href="/index.html#sobre">Sobre</a></li>
+          <li><a href="/servicos.html">Serviços</a></li>
+          <li><a href="/simulador.html">Simulador</a></li>
+        </ul>
+      </nav>
+
+    </header>
+    <nav class="barra-perfil" aria-label="Área da conta"><button id="aba_painel">Dashboard</button><button id="aba_equipe">Gerenciar usuários</button><button id="sair">Sair</button></nav>
+    <main id="painel_mercado">
+
+    <div class="cabecalho-dashboard">
+      <div class="titulo">
+        <h1>Aproximações no supermercado</h1>
+        <p>Leituras de sensores a menos de 90 cm das gôndolas.</p>
+      </div>
+      <div>
+        <strong id="nome_supermercado"></strong>
+        <label for="filtro_setor">Setor</label> <select id="filtro_setor"></select>
+        
+        <p class="periodo" id="texto_periodo">Carregando informações...</p>
+      </div>
+    </div>
+
+    <div class="cards-kpi">
+      <div class="cardKPI bom">
+        <i class="fa-solid fa-chart-line"></i>
+        <h3>Leituras de aproximação</h3>
+        <h2 id="total_aproximacoes">—</h2>
+        <p>Distância registrada inferior a 90 cm</p>
+      </div>
+      <div class="cardKPI info">
+        <i class="fa-regular fa-clock"></i>
+        <h3>Faixa com mais leituras</h3>
+        <h2 id="faixa_maior">—</h2>
+        <p id="total_faixa">Sem dados</p>
+      </div>
+      <div class="cardKPI info">
+        <i class="fa-solid fa-store"></i>
+        <h3>Setores cadastrados</h3>
+        <h2 id="total_setores">—</h2>
+        <p>Setores do supermercado selecionado</p>
+      </div>
+      <div class="cardKPI atencao">
+        <i class="fa-solid fa-location-dot"></i>
+        <h3>Setores com aproximações</h3>
+        <h2 id="setores_ativos">—</h2>
+        <p>Setores com leituras no período</p>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="cardI">
+        <h3>Como as aproximações variaram nos últimos 7 dias?</h3>
+        <p>Número de leituras abaixo de 90 cm por dia.</p>
+        <div class="grafico"><canvas id="myChart1"></canvas></div>
+        <p class="legenda-referencia">Cada leitura é um registro, não um cliente único.</p>
+      </div>
+      <div class="cardI">
+        <h3>Em quais horários elas aconteceram?</h3>
+        <p>Distribuição das leituras por faixa de horário.</p>
+        <div class="conteudo-grafico">
+          <div class="grafico pizza"><canvas id="myChart2"></canvas></div>
+          <div class="legenda" id="legenda_horarios">Aguardando registros...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="analise">
+      <h2>Aproximações por ponto de exposição</h2>
+      <p id="texto_pontos">Os dados são separados por setor e gôndola.</p>
+      <div class="pontos" id="div_pontos"></div>
+    </div>
+    <div class="analise">
+      <p id="div_aviso">Limite do protótipo: a tabela registra data/hora e distância. Não permite calcular permanência em segundos nem aproximação prolongada. Uma pessoa pode gerar várias leituras.</p>
+    </div>
+
+</main>
+<section class="equipe" id="equipe_mercado" hidden>
+    <h2>Gerenciar usuários</h2>
+    <h3>Cadastrar funcionário</h3>
+    <form id="form_funcionario">
+      <label>Nome<input name="nome" maxlength="100" required></label>
+      <label>E-mail<input name="email" type="email" maxlength="150" required></label>
+      <label>Senha inicial<input name="senha" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+      <button>Criar conta</button>
+    </form>
+    <p id="mensagem_equipe" role="status"></p>
+    <h3>Funcionários deste mercado</h3>
+    <div id="lista_funcionarios"></div>
+  </section>
+<script src="/js/sessao.js"></script>
+<script src="/js/dashboard.js"></script>
+<script src="/js/funcionarios.js"></script>
+</body>
+</html>

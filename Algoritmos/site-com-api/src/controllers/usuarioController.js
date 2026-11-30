@@ -1,109 +1,151 @@
-
 var usuarioModel = require("../models/usuarioModel");
 
 function autenticar(req, res) {
     var email = req.body.emailServer;
     var senha = req.body.senhaServer;
 
-    if (email == undefined || email.trim() == "") {
-        res.status(400).send("Informe seu e-mail!");
-
+    if (email == undefined || email == "") {
+        res.status(400).send("Informe o e-mail!");
     } else if (senha == undefined || senha == "") {
-        res.status(400).send("Informe sua senha!");
-
+        res.status(400).send("Informe a senha!");
     } else {
         usuarioModel.autenticar(email, senha)
-            .then(function (resultado) {
-                if (resultado.length == 1) {
-                    res.json(resultado[0]);
+            .then(function (usuario) {
+                if (usuario) {
+                    res.json({
+                        id: usuario.id,
+                        nome: usuario.nome,
+                        email: usuario.email,
+                        fkSupermercado: usuario.fkSupermercado,
+                        administrador: usuario.administrador,
+                        mercado: usuario.mercado
+                    });
                 } else {
-                    res.status(403).send("E-mail ou senha invalidos!");
+                    res.status(403).send("E-mail ou senha inválidos!");
                 }
-            }).catch(function (erro) {
-                console.log("Erro ao realizar login:", erro.message);
-                res.status(500).send("Erro ao realizar login.");
+            })
+            .catch(function (erro) {
+                console.log("Erro ao realizar o login:", erro.code);
+                res.status(500).send("Erro ao realizar o login.");
             });
     }
 }
 
 function cadastrar(req, res) {
-    var nome = req.body.nomeServer;
-    var email = req.body.emailServer;
-    var senha = req.body.senhaServer;
-    var cpf = req.body.cpfServer;
+    // Recebe os campos enviados pelo cadastro.html.
     var nomeFantasia = req.body.nomeFantasiaServer;
     var cnpj = req.body.cnpjServer;
+    var nome = req.body.nomeServer;
+    var cpf = req.body.cpfServer;
     var telefone = req.body.telefoneServer;
+    var email = req.body.emailServer;
+    var senha = req.body.senhaServer;
     var cep = req.body.cepServer;
     var uf = req.body.ufServer;
     var cidade = req.body.cidadeServer;
     var logradouro = req.body.logradouroServer;
     var numero = req.body.numeroServer;
 
-    if (nome == undefined || String(nome).trim() == "" ||
-        email == undefined || String(email).trim() == "" ||
-        senha == undefined || senha == "" ||
-        nomeFantasia == undefined || String(nomeFantasia).trim() == "" ||
-        cidade == undefined || String(cidade).trim() == "" ||
-        logradouro == undefined || String(logradouro).trim() == "" ||
-        numero == undefined || String(numero).trim() == "") {
-
+    if (!nomeFantasia || !cnpj || !nome || !cpf || !telefone || !email ||
+        !senha || !cep || !uf || !cidade || !logradouro || !numero) {
         res.status(400).send("Preencha todos os campos!");
-
+    } else if (cnpj.length != 14) {
+        res.status(400).send("O CNPJ precisa ter 14 números.");
+    } else if (cpf.length != 11) {
+        res.status(400).send("O CPF precisa ter 11 números.");
+    } else if (telefone.length != 10 && telefone.length != 11) {
+        res.status(400).send("Informe o telefone com DDD.");
+    } else if (cep.length != 8) {
+        res.status(400).send("O CEP precisa ter 8 números.");
+    } else if (!/^[A-Z]{2}$/.test(uf)) {
+        res.status(400).send("Informe a UF com duas letras, como SP.");
     } else if (senha.length < 8 || senha.length > 72) {
-        res.status(400).send("A senha deve ter entre 8 e 72 caracteres.");
-
-    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-        res.status(400).send("Informe um e-mail valido.");
-
-    } else if (
-        cpf == undefined || String(cpf).replace(/\D/g, "").length != 11 ||
-        cnpj == undefined || String(cnpj).replace(/\D/g, "").length != 14 ||
-        telefone == undefined || String(telefone).replace(/\D/g, "").length < 10 ||
-        String(telefone).replace(/\D/g, "").length > 11 ||
-        cep == undefined || String(cep).replace(/\D/g, "").length != 8 ||
-        uf == undefined || !/^[A-Za-z]{2}$/.test(uf)
-    ) {
-        res.status(400).send("CPF, CNPJ, telefone, CEP ou UF invalidos.");
-
-    } else if (
-        String(nome).length > 100 ||
-        String(email).length > 150 ||
-        String(nomeFantasia).length > 120 ||
-        String(cidade).length > 100 ||
-        String(logradouro).length > 200 ||
-        String(numero).length > 20
-    ) {
-        res.status(400).send("Um campo ultrapassa o tamanho permitido.");
-
+        res.status(400).send("A senha precisa ter entre 8 e 72 caracteres.");
     } else {
-        cpf = String(cpf).replace(/\D/g, "");
-        cnpj = String(cnpj).replace(/\D/g, "");
-        telefone = String(telefone).replace(/\D/g, "");
-        cep = String(cep).replace(/\D/g, "");
-        uf = uf.toUpperCase();
+        var dadosCadastro = {
+            nomeFantasia: nomeFantasia,
+            cnpj: cnpj,
+            cpf: cpf,
+            telefone: telefone,
+            cep: cep,
+            uf: uf,
+            cidade: cidade,
+            logradouro: logradouro,
+            numero: numero
+        };
 
-        usuarioModel.cadastrar(
-            nome, email, senha, cpf,
-            nomeFantasia, cnpj, telefone,
-            cep, uf, cidade, logradouro, numero
-        )
-        .then(function (resultado) {
-            res.status(201).json(resultado);
+        var contaGerente = {
+            nome: nome,
+            email: email,
+            senha: senha
+        };
 
-        }).catch(function (erro) {
-            console.log("Erro no cadastro:", erro.sqlMessage || erro.message);
-
-            if (erro.code == "ER_DUP_ENTRY") {
-                res.status(409).send("E-mail ou CNPJ ja cadastrado.");
-            } else {
-                res.status(500).send("Erro ao realizar cadastro.");
-            }
-        });
+        usuarioModel.cadastrar(dadosCadastro, contaGerente)
+            .then(function (resultado) {
+                res.status(201).json({
+                    fkSupermercado: resultado.fkSupermercado
+                });
+            })
+            .catch(function (erro) {
+                if (erro.code == "ER_DUP_ENTRY") {
+                    res.status(409).send("E-mail ou CNPJ já cadastrado.");
+                } else if (erro.status == 409) {
+                    res.status(409).send(erro.message);
+                } else {
+                    console.log("Erro ao realizar o cadastro:", erro.code);
+                    res.status(500).send("Erro ao realizar o cadastro.");
+                }
+            });
     }
 }
 
-module.exports = {
-    autenticar,
-    cadastrar
-};
+function texto(valor, maximo) {
+    return typeof valor === "string" && valor.trim() && valor.trim().length <= maximo;
+}
+
+function validarConta(nome, email) {
+    return texto(nome, 100) && texto(email, 150) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+}
+
+function validarSenha(senha) {
+    return typeof senha === "string" && senha.trim() && senha.length >= 8 && senha.length <= 72;
+}
+
+function listar(req, res, next) {
+    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    const id = req.query.fkSupermercado;
+    usuarioModel.listar(id).then(function (funcionarios) {
+        res.json({ funcionarios: funcionarios });
+    }).catch(next);
+}
+
+function criar(req, res, next) {
+    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    const { nome, email, senha } = req.body;
+    if (!validarConta(nome, email) || !validarSenha(senha)) return res.status(400).send("Confira os dados e a senha de 8 a 72 caracteres.");
+    usuarioModel.criarFuncionario(req.query.fkSupermercado, { nome: nome.trim(), email: email.trim(), senha })
+        .then(function (resultado) { res.status(201).json({ id: resultado.insertId }); }).catch(next);
+}
+
+function editar(req, res, next) {
+    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    const { nome, email } = req.body;
+    if (!/^\d+$/.test(req.params.id) || !validarConta(nome, email)) return res.status(400).send("Confira os dados do funcionário.");
+    usuarioModel.editar(req.params.id, req.query.fkSupermercado, nome.trim(), email.trim())
+        .then(function (resultado) {
+            if (!resultado.affectedRows) return res.status(404).send("Funcionário não encontrado.");
+            res.sendStatus(204);
+        }).catch(next);
+}
+
+function excluir(req, res, next) {
+    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    if (!/^\d+$/.test(req.params.id)) return res.status(400).send("Identificador inválido.");
+    usuarioModel.excluir(req.params.id, req.query.fkSupermercado)
+        .then(function (resultado) {
+            if (!resultado.affectedRows) return res.status(404).send("Funcionário não encontrado.");
+            res.sendStatus(204);
+        }).catch(next);
+}
+
+module.exports = { autenticar, cadastrar, listar, criar, editar, excluir };
