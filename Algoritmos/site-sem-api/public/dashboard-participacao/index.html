@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visão geral · InfoConnect</title>
+    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Mostra os valores escritos dentro dos gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2"></script>
+</head>
+<body>
+
+    <header>
+        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <nav class="nav-bar">
+            <a href="../index.html">Home</a>
+            <a href="../index.html#sobre">Sobre</a>
+            <a href="../servicos.html">Serviços</a>
+            <a href="../simulador.html">Simulador</a>
+        </nav>
+        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+    </header>
+
+    <div class="pagina">
+        <nav class="seletor" aria-label="Telas da dashboard">
+            <span>Ver:</span>
+            <a href="index.html" class="ativo"><i class="fa-solid fa-store"></i> Visão geral</a>
+            <a href="setor-hortifruti.html">Hortifruti</a>
+            <a href="setor-bebidas.html">Bebidas<i class="ponto verde" title="Ganhou fatia"></i></a>
+            <a href="setor-laticinios.html">Laticínios</a>
+            <a href="setor-higiene.html">Higiene</a>
+            <a href="setor-limpeza.html">Limpeza<i class="ponto vermelho" title="Perdeu fatia"></i></a>
+        </nav>
+        <div class="topo">
+            <div>
+                <h1>Visão geral da loja</h1>
+            </div>
+            <p class="periodo">Mercado Aurora · 19 a 25 de outubro de 2026</p>
+        </div>
+
+        <!-- Totais da loja (sem nota: mudam com a época) e setores que mudaram de participação -->
+        <div class="linha">
+            <div class="cartao kpi">
+                <h3>Passaram na semana</h3>
+                <div class="valor"><span class="numero">7.210</span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>passagens nos 5 setores · costume desta loja: 6.999 a 7.279</p>
+            </div>
+            <div class="cartao kpi">
+                <h3>Pararam na semana</h3>
+                <div class="valor"><span class="numero">2.576</span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p><b>36 de cada 100</b> pessoas que passaram pararam · normal: 35 a 37 de cada 100</p>
+            </div>
+            <div class="cartao kpi">
+                <h3>Setor que mais ganhou fatia</h3>
+                <div class="valor"><span class="numero">Bebidas</span><span class="selo bom"><i class="fa-solid fa-arrow-up"></i> Bom</span></div>
+                <p>fatia das paradas da loja subiu de 30% para 33% · normal: 30% a 31%</p>
+            </div>
+            <div class="cartao kpi">
+                <h3>Setor que mais perdeu fatia</h3>
+                <div class="valor"><span class="numero">Limpeza</span><span class="selo ruim"><i class="fa-solid fa-arrow-down"></i> Ruim</span></div>
+                <p>fatia das paradas da loja caiu de 13% para 11% · normal: 13% a 14%</p>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="cartao largura-45">
+                <h2>Fatia de cada setor nas paradas da loja</h2>
+                <p class="sub">A parte das paradas da loja que ficou com cada setor. Os 5 somam 100%. Clique em uma barra para ver o setor.</p>
+                <div class="caixa-grafico"><canvas id="grafico_setores"></canvas></div>
+            </div>
+
+            <div class="cartao largura-55">
+                <h2>Quando a loja enche</h2>
+                <p class="sub">Passagens por dia e hora. Os números marcam os picos.</p>
+                <div class="caixa-grafico mapa"><canvas id="grafico_mapa"></canvas></div>
+                <div class="escala">menos movimento <i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i><i class="n5"></i><i class="n6"></i><i class="n7"></i> mais movimento</div>
+            </div>
+        </div>
+
+        <!-- O que fazer: uma ação para cada setor fora do normal, mais os horários -->
+        <div class="cartao" style="margin-bottom: 20px;">
+            <h2 style="margin-bottom: 16px;">O que fazer</h2>
+                <div class="acao">
+                    <span class="selo ruim"><i class="fa-solid fa-arrow-down"></i> Corrigir</span>
+                    <span><b>Limpeza:</b> a parte das paradas da loja caiu de 13% para 11% (normal: 13% a 14%). A loja como um todo não explica a queda: o problema está no setor. Conferir a gôndola. <a href="setor-limpeza.html">Ver setor</a></span>
+                </div>
+                <div class="acao">
+                    <span class="selo bom"><i class="fa-solid fa-arrow-up"></i> Aproveitar</span>
+                    <span><b>Bebidas:</b> a parte das paradas da loja subiu de 30% para 33% (normal: 30% a 31%). Bom lugar para produtos de maior margem ou em oferta.</span>
+                </div>
+                <div class="acao">
+                    <span class="selo normal"><i class="fa-solid fa-clock"></i> Planejar</span>
+                    <span><b>Horários:</b> picos no sábado às 11h e na sexta às 18h. Equipe completa nesses horários; reposição na segunda, das 8h às 10h.</span>
+                </div>
+        </div>
+
+        <!-- Calendário de eventos: semanas que ficam fora da comparação -->
+        <div class="cartao" style="margin-bottom: 16px;">
+            <h2>Calendário de eventos</h2>
+            <p class="sub">Semanas especiais: os dados delas não são guardados e elas ficam fora da comparação.</p>
+            <div class="eventos">
+                <span><b>Black Friday</b> · semana de 23 a 29/11</span>
+                <span><b>Natal</b> · semana de 21 a 27/12</span>
+                <span><b>Ano Novo</b> · semana de 28/12 a 03/01</span>
+                <span><b>Carnaval</b> · semana de 8 a 14/02</span>
+                <span><b>Páscoa</b> · semana de 22 a 28/03</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <b>Passagem</b> = alguém detectado a menos de 90 cm do sensor. <b>Parada</b> = passagem de 3 segundos ou mais.
+        <b>Fatia</b> = a parte das paradas (ou passagens) da loja que ficou com o setor; as fatias de todos os setores somam 100%.
+        <b>Costume</b> e <b>normal</b> = menor e maior valor nas 4 semanas comuns anteriores (semanas do calendário de eventos ficam de fora): mais de 1 ponto acima é Bom, mais de 1 ponto abaixo é Ruim; dentro disso é Normal, porque toda semana os números oscilam um pouco por acaso (no "Passaram", a margem é de 2%).
+        O "Pararam" recebe nota por quantos de cada 100 que passaram pararam.
+        Quando a loja inteira enche ou esvazia, a fatia de cada setor fica estável; se ela muda, foi algo naquele setor.
+        Dados de demonstração.
+    </footer>
+
+    <script>
+        // Os valores abaixo são fixos (dados de demonstração). No sistema real, viriam da API.
+
+        // ---------- Participação de cada setor nas paradas (barras deitadas) ----------
+        var nomesSetores = ["Bebidas", "Hortifruti", "Laticínios", "Higiene", "Limpeza"];
+        var idsSetores = ["bebidas", "hortifruti", "laticinios", "higiene", "limpeza"];
+        var participacao = [33, 25, 16, 15, 11];    // em % das paradas da loja
+        var situacao = ["↑ subiu de 30% para 33%", "normal", "normal", "normal", "↓ caiu de 13% para 11%"];
+        var coresBarras = ["#0CA30C", "#2A78D6", "#2A78D6", "#2A78D6", "#D03B3B"];     // verde = subiu, vermelho = caiu, azul = normal
+        var setorAtual = -1;      // posição do setor desta página (-1 na visão geral)
+        var escalaMaxima = Math.ceil((Math.max.apply(null, participacao) + 5) / 5) * 5;   // o maior valor mais uma folga
+
+        new Chart(document.getElementById("grafico_setores"), {
+            type: "bar",
+            plugins: [ChartDataLabels],
+            data: {
+                labels: nomesSetores,
+                datasets: [{
+                    data: participacao,
+                    backgroundColor: coresBarras,
+                    borderRadius: 4,
+                    barThickness: 18
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { right: 165 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(contexto) {
+                                return contexto.raw + "% das paradas da loja · " + situacao[contexto.dataIndex];
+                            }
+                        }
+                    },
+                    datalabels: {
+                        anchor: "end",
+                        align: "right",
+                        clip: false,
+                        font: { weight: "bold" },
+                        color: function(contexto) {
+                            var texto = situacao[contexto.dataIndex];
+                            if (texto.indexOf("subiu") >= 0) { return "#006300"; }
+                            if (texto.indexOf("caiu") >= 0) { return "#A32424"; }
+                            return "#52514E";
+                        },
+                        formatter: function(valor, contexto) {
+                            return valor + "%   " + situacao[contexto.dataIndex];
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        min: 0,
+                        max: escalaMaxima,
+                        ticks: { callback: function(valor) { return valor + "%"; } }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: {
+                            color: "#0B0B0B",
+                            font: function(contexto) {
+                                return { size: 14, weight: contexto.index == setorAtual ? "bold" : "normal" };
+                            }
+                        }
+                    }
+                },
+                // clicar numa barra abre a página do setor
+                onClick: function(evento, elementos) {
+                    if (elementos.length > 0) {
+                        window.location.href = "setor-" + idsSetores[elementos[0].index] + ".html";
+                    }
+                },
+                onHover: function(evento, elementos) {
+                    evento.native.target.style.cursor = elementos.length > 0 ? "pointer" : "default";
+                }
+            }
+        });
+
+        // ---------- Mapa de calor: passagens por dia e hora (plugin chartjs-chart-matrix) ----------
+        var dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+        var horas = ["8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h"];
+        // passagens de cada dia, das 8h às 21h
+        var seg = [24, 41, 57, 74, 63, 48, 42, 48, 60, 72, 94, 90, 63, 34];
+        var ter = [26, 42, 54, 77, 69, 54, 40, 48, 56, 73, 106, 90, 70, 34];
+        var qua = [27, 48, 72, 85, 73, 57, 46, 57, 69, 93, 112, 109, 75, 38];
+        var qui = [30, 50, 73, 92, 81, 56, 51, 64, 71, 91, 122, 106, 83, 40];
+        var sex = [36, 57, 79, 97, 93, 70, 56, 64, 81, 96, 137, 132, 92, 43];
+        var sab = [50, 110, 162, 169, 135, 96, 79, 93, 105, 104, 93, 70, 41, 27];
+        var dom = [46, 90, 140, 136, 105, 75, 67, 82, 90, 98, 82, 58, 32, 22];
+        var passagens = [seg, ter, qua, qui, sex, sab, dom];
+        var tons = ["#CDE2FB", "#9EC5F4", "#6DA7EC", "#3987E5", "#256ABF", "#184F95", "#0D366B"];
+
+        // monta um quadradinho para cada dia e hora, e guarda o maior valor
+        var quadrados = [];
+        var maior = 0;
+        for (var d = 0; d < dias.length; d++) {
+            for (var h = 0; h < horas.length; h++) {
+                quadrados.push({ x: horas[h], y: dias[d], v: passagens[d][h] });
+                if (passagens[d][h] > maior) {
+                    maior = passagens[d][h];
+                }
+            }
+        }
+
+        // picos: o maior valor do fim de semana e o maior dos dias úteis
+        var picoFimDeSemana = Math.max.apply(null, sab.concat(dom));
+        var picoDiaUtil = Math.max.apply(null, seg.concat(ter, qua, qui, sex));
+
+        new Chart(document.getElementById("grafico_mapa"), {
+            type: "matrix",
+            plugins: [ChartDataLabels],
+            data: {
+                datasets: [{
+                    data: quadrados,
+                    borderWidth: 0,
+                    backgroundColor: function(contexto) {
+                        var valor = contexto.dataset.data[contexto.dataIndex].v;
+                        var nivel = Math.min(6, Math.floor(valor / maior * 7));
+                        return tons[nivel];
+                    },
+                    width: function(contexto) {
+                        var area = contexto.chart.chartArea;
+                        return area ? area.width / 14 - 3 : 0;
+                    },
+                    height: function(contexto) {
+                        var area = contexto.chart.chartArea;
+                        return area ? area.height / 7 - 3 : 0;
+                    }
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function() { return ""; },
+                            label: function(contexto) {
+                                var ponto = contexto.dataset.data[contexto.dataIndex];
+                                return ponto.y + " às " + ponto.x + ": " + ponto.v + " passagens";
+                            }
+                        }
+                    },
+                    // escreve o número só nos dois picos
+                    datalabels: {
+                        color: "white",
+                        font: { weight: "bold" },
+                        display: function(contexto) {
+                            var ponto = contexto.dataset.data[contexto.dataIndex];
+                            var fimDeSemana = ponto.y == "Sáb" || ponto.y == "Dom";
+                            return (fimDeSemana && ponto.v == picoFimDeSemana) || (!fimDeSemana && ponto.v == picoDiaUtil);
+                        },
+                        formatter: function(ponto) { return ponto.v; }
+                    }
+                },
+                scales: {
+                    x: { type: "category", labels: horas, offset: true, position: "top", grid: { display: false } },
+                    y: { type: "category", labels: dias, offset: true, reverse: false, grid: { display: false } }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>

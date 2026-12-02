@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setor Laticínios · InfoConnect</title>
+    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Mostra os valores escritos dentro dos gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+</head>
+<body>
+
+    <header>
+        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <nav class="nav-bar">
+            <a href="../index.html">Home</a>
+            <a href="../index.html#sobre">Sobre</a>
+            <a href="../servicos.html">Serviços</a>
+            <a href="../simulador.html">Simulador</a>
+        </nav>
+        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+    </header>
+
+    <div class="pagina">
+        <nav class="seletor" aria-label="Telas da dashboard">
+            <span>Ver:</span>
+            <a href="index.html"><i class="fa-solid fa-store"></i> Visão geral</a>
+            <a href="setor-hortifruti.html">Hortifruti</a>
+            <a href="setor-bebidas.html">Bebidas<i class="ponto verde" title="Ganhou fatia"></i></a>
+            <a href="setor-laticinios.html" class="ativo">Laticínios</a>
+            <a href="setor-higiene.html">Higiene</a>
+            <a href="setor-limpeza.html">Limpeza<i class="ponto vermelho" title="Perdeu fatia"></i></a>
+        </nav>
+        <div class="topo">
+            <div>
+                <h1>Setor: Laticínios</h1>
+                <p>Parede refrigerada, no fundo da loja</p>
+            </div>
+            <p class="periodo">Mercado Aurora · 19 a 25 de outubro de 2026</p>
+        </div>
+
+        <!-- Fatia do setor no movimento e nas paradas da loja, e quem passou sem parar -->
+        <div class="linha">
+            <div class="cartao kpi">
+                <h3>Fatia no movimento da loja</h3>
+                <div class="valor"><span class="numero">15%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>das passagens da loja passaram por aqui (1.090) · estável em 15% · normal: 15%</p>
+            </div>
+            <div class="cartao kpi">
+                <h3>Fatia nas paradas da loja</h3>
+                <div class="valor"><span class="numero">16%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>das paradas da loja foram aqui (413) · caiu de 17% para 16% · normal: 15% a 17%</p>
+            </div>
+            <div class="cartao kpi">
+                <h3>Passaram sem parar</h3>
+                <div class="valor"><span class="numero">677</span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>pessoas não pararam · <b>62 de cada 100</b> que passaram · normal: 60 a 63 de cada 100</p>
+            </div>
+        </div>
+
+        <div class="linha">
+            <div class="cartao largura-45">
+                <h2>Fatia de cada setor nas paradas da loja</h2>
+                <p class="sub">Onde este setor está em relação aos outros. Clique em outra barra para trocar de setor.</p>
+                <div class="caixa-grafico"><canvas id="grafico_setores"></canvas></div>
+            </div>
+
+            <div class="cartao largura-55">
+                <h2>A fatia do setor mudou?</h2>
+                <p class="sub">Parte das paradas da loja que ficou com este setor, semana a semana.</p>
+                <div class="caixa-grafico"><canvas id="grafico_linha"></canvas></div>
+                <p class="legenda"><i></i>fatia normal do setor (15% a 17%)</p>
+            </div>
+        </div>
+
+        <!-- O que fazer neste setor -->
+        <div class="cartao" style="margin-bottom: 16px;">
+            <h2 style="margin-bottom: 16px;">O que fazer neste setor</h2>
+                <div class="acao">
+                    <span class="selo normal"><i class="fa-solid fa-check"></i> Manter</span>
+                    <span><b>Setor estável:</b> fatia no movimento e nas paradas da loja dentro do normal. Nenhuma ação necessária.</span>
+                </div>
+                <div class="acao">
+                    <span class="selo normal"><i class="fa-solid fa-clock"></i> Planejar</span>
+                    <span><b>Calendário:</b> promoção e degustação no sábado (melhor dia); repor antes dos picos (no sábado às 10h e na sexta às 18h).</span>
+                </div>
+        </div>
+    </div>
+
+    <footer>
+        <b>Passagem</b> = alguém detectado a menos de 90 cm do sensor. <b>Parada</b> = passagem de 3 segundos ou mais.
+        <b>Fatia</b> = a parte das paradas (ou passagens) da loja que ficou com o setor; as fatias de todos os setores somam 100%.
+        <b>Costume</b> e <b>normal</b> = menor e maior valor nas 4 semanas comuns anteriores (semanas do calendário de eventos ficam de fora): mais de 1 ponto acima é Bom, mais de 1 ponto abaixo é Ruim; dentro disso é Normal, porque toda semana os números oscilam um pouco por acaso (no "Passaram", a margem é de 2%).
+        O "Pararam" recebe nota por quantos de cada 100 que passaram pararam.
+        Quando a loja inteira enche ou esvazia, a fatia de cada setor fica estável; se ela muda, foi algo naquele setor.
+        Dados de demonstração.
+    </footer>
+
+    <script>
+        // Os valores abaixo são fixos (dados de demonstração). No sistema real, viriam da API.
+
+        // ---------- Participação de cada setor nas paradas (barras deitadas) ----------
+        var nomesSetores = ["Bebidas", "Hortifruti", "Laticínios", "Higiene", "Limpeza"];
+        var idsSetores = ["bebidas", "hortifruti", "laticinios", "higiene", "limpeza"];
+        var participacao = [33, 25, 16, 15, 11];    // em % das paradas da loja
+        var situacao = ["↑ subiu de 30% para 33%", "normal", "normal", "normal", "↓ caiu de 13% para 11%"];
+        var coresBarras = ["#0CA30C55", "#2A78D655", "#2A78D6", "#2A78D655", "#D03B3B55"];     // verde = subiu, vermelho = caiu, azul = normal
+        var setorAtual = 2;      // posição do setor desta página (-1 na visão geral)
+        var escalaMaxima = Math.ceil((Math.max.apply(null, participacao) + 5) / 5) * 5;   // o maior valor mais uma folga
+
+        new Chart(document.getElementById("grafico_setores"), {
+            type: "bar",
+            plugins: [ChartDataLabels],
+            data: {
+                labels: nomesSetores,
+                datasets: [{
+                    data: participacao,
+                    backgroundColor: coresBarras,
+                    borderRadius: 4,
+                    barThickness: 18
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                layout: { padding: { right: 165 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(contexto) {
+                                return contexto.raw + "% das paradas da loja · " + situacao[contexto.dataIndex];
+                            }
+                        }
+                    },
+                    datalabels: {
+                        anchor: "end",
+                        align: "right",
+                        clip: false,
+                        font: { weight: "bold" },
+                        color: function(contexto) {
+                            var texto = situacao[contexto.dataIndex];
+                            if (texto.indexOf("subiu") >= 0) { return "#006300"; }
+                            if (texto.indexOf("caiu") >= 0) { return "#A32424"; }
+                            return "#52514E";
+                        },
+                        formatter: function(valor, contexto) {
+                            return valor + "%   " + situacao[contexto.dataIndex];
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        min: 0,
+                        max: escalaMaxima,
+                        ticks: { callback: function(valor) { return valor + "%"; } }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: {
+                            color: "#0B0B0B",
+                            font: function(contexto) {
+                                return { size: 14, weight: contexto.index == setorAtual ? "bold" : "normal" };
+                            }
+                        }
+                    }
+                },
+                // clicar numa barra abre a página do setor
+                onClick: function(evento, elementos) {
+                    if (elementos.length > 0) {
+                        window.location.href = "setor-" + idsSetores[elementos[0].index] + ".html";
+                    }
+                },
+                onHover: function(evento, elementos) {
+                    evento.native.target.style.cursor = elementos.length > 0 ? "pointer" : "default";
+                }
+            }
+        });
+
+        // ---------- A participação mudou? (linha com a faixa normal em cinza) ----------
+        var semanas = ["21/09", "28/09", "05/10", "12/10", "19/10"];
+        var participacaoSemanas = [16, 15, 15, 17, 16];   // % das paradas da loja em cada semana
+        var normalMinimo = 15;
+        var normalMaximo = 17;
+
+        new Chart(document.getElementById("grafico_linha"), {
+            type: "line",
+            plugins: [ChartDataLabels],
+            data: {
+                labels: semanas,
+                datasets: [
+                    {
+                        // linha de baixo da faixa normal (invisível)
+                        data: [normalMinimo, normalMinimo, normalMinimo, normalMinimo, normalMinimo],
+                        borderWidth: 0,
+                        pointRadius: 0,
+                        order: 2
+                    },
+                    {
+                        // linha de cima da faixa normal: pinta até a de baixo
+                        data: [normalMaximo, normalMaximo, normalMaximo, normalMaximo, normalMaximo],
+                        borderWidth: 0,
+                        pointRadius: 0,
+                        fill: "-1",
+                        backgroundColor: "#E4E2DA",
+                        order: 2
+                    },
+                    {
+                        label: "Laticínios",
+                        data: participacaoSemanas,
+                        borderColor: "#2A78D6",
+                        borderWidth: 2,
+                        order: 1,              // order menor = desenhado por cima da faixa
+                        pointRadius: 6,
+                        pointBorderColor: "white",
+                        pointBorderWidth: 2,
+                        // o ponto da semana atual fica verde (subiu), vermelho (caiu) ou azul (normal)
+                        pointBackgroundColor: ["#2A78D6", "#2A78D6", "#2A78D6", "#2A78D6", "#2A78D6"]
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        filter: function(item) { return item.datasetIndex == 2; },
+                        callbacks: {
+                            label: function(contexto) { return contexto.raw + "% das paradas da loja"; }
+                        }
+                    },
+                    // escreve o valor só na semana atual
+                    datalabels: {
+                        display: function(contexto) {
+                            return contexto.datasetIndex == 2 && contexto.dataIndex == semanas.length - 1;
+                        },
+                        align: "bottom",
+                        offset: 8,
+                        color: "#0B0B0B",
+                        font: { size: 14, weight: "bold" },
+                        formatter: function(valor) { return valor + "%"; }
+                    }
+                },
+                scales: {
+                    y: {
+                        min: 10,
+                        max: 20,
+                        ticks: { stepSize: 5, callback: function(valor) { return valor + "%"; } }
+                    },
+                    x: {
+                        title: { display: true, text: "Semana iniciada em" }
+                    }
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
