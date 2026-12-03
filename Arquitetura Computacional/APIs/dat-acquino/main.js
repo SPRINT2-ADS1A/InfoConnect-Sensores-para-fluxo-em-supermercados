@@ -18,11 +18,11 @@ const serial = async (
     // conexão com o banco de dados MySQL
     let poolBancoDados = mysql.createPool(
         {
-            host: 'localhost',
-            user: 'infoconnect_app',
+            host: '10.18.33.9',
+            user: '',
             password: 'Arduino123@',
             database: 'infoconnect',
-            port: 3306
+            port: 3307
         }
     ).promise();
 
