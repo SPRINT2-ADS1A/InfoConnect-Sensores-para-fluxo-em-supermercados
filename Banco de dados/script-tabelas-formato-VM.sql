@@ -4,7 +4,7 @@ CREATE DATABASE IF NOT EXISTS infoconnect;
 USE infoconnect;
 
 
-CREATE USER IF NOT EXISTS 'infoconnect_app'@'%' IDENTIFIED BY 'Arduino123@'
+CREATE USER IF NOT EXISTS 'infoconnect_app'@'%' IDENTIFIED BY 'Arduino123@';
 
 
 GRANT SELECT, INSERT ON infoconnect.* TO 'infoconnect_app'@'%';
@@ -13,43 +13,49 @@ GRANT SELECT, INSERT ON infoconnect.* TO 'infoconnect_app'@'%';
 FLUSH PRIVILEGES;
 
 
+CREATE TABLE gestor (idGestor INT PRIMARY KEY AUTO_INCREMENT, nome VARCHAR(100), cpf CHAR(11), email VARCHAR(150), telefoneContato CHAR(11));
+
+
 CREATE TABLE endereco (idEndereco INT PRIMARY KEY AUTO_INCREMENT, uf CHAR(2), cidade VARCHAR(100), logradouro VARCHAR(200), numero VARCHAR(20), cep CHAR(8));
 
 
-CREATE TABLE cliente (idCliente INT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(150) UNIQUE, senha VARCHAR(100), nome VARCHAR(100), cpf CHAR(11), fkSupermercado INT);
+CREATE TABLE supermercado (idSupermercado INT PRIMARY KEY AUTO_INCREMENT, nomeFantasia VARCHAR(120), cnpj CHAR(14) NOT NULL UNIQUE, fkGestor INT, fkEndereco INT UNIQUE, CONSTRAINT fk_supermercado_gestor FOREIGN KEY (fkGestor) REFERENCES gestor(idGestor), CONSTRAINT fk_supermercado_endereco FOREIGN KEY (fkEndereco) REFERENCES endereco(idEndereco));
 
 
-CREATE TABLE supermercado (idSupermercado INT PRIMARY KEY AUTO_INCREMENT, nomeFantasia VARCHAR(120), cnpj CHAR(14) UNIQUE, emailInstitucional VARCHAR(150), telefoneContato CHAR(11), fkCliente INT, fkEndereco INT, CONSTRAINT fk_supermercado_cliente FOREIGN KEY (fkCliente) REFERENCES cliente(idCliente), CONSTRAINT fk_supermercado_endereco FOREIGN KEY (fkEndereco) REFERENCES endereco(idEndereco));
+CREATE TABLE usuario (idUsuario INT PRIMARY KEY AUTO_INCREMENT, nome VARCHAR(100), email VARCHAR(150) NOT NULL UNIQUE, senha VARCHAR(100));
 
 
-ALTER TABLE cliente ADD CONSTRAINT fk_cliente_supermercado FOREIGN KEY (fkSupermercado) REFERENCES supermercado(idSupermercado);
+CREATE TABLE acesso (idAcesso INT PRIMARY KEY AUTO_INCREMENT, fkUsuario INT NOT NULL, fkSupermercado INT NOT NULL, CONSTRAINT uq_acesso_usuario_supermercado UNIQUE (fkUsuario, fkSupermercado), CONSTRAINT fk_acesso_usuario FOREIGN KEY (fkUsuario) REFERENCES usuario(idUsuario), CONSTRAINT fk_acesso_supermercado FOREIGN KEY (fkSupermercado) REFERENCES supermercado(idSupermercado));
 
 
-CREATE TABLE setor (idSetor INT PRIMARY KEY AUTO_INCREMENT, nomeSetor VARCHAR(80), gondola VARCHAR(80), fkSupermercado INT, CONSTRAINT fk_setor_supermercado FOREIGN KEY (fkSupermercado) REFERENCES supermercado(idSupermercado));
+CREATE TABLE setor (idSetor INT PRIMARY KEY AUTO_INCREMENT, nomeSetor VARCHAR(80), fkSupermercado INT, CONSTRAINT fk_setor_supermercado FOREIGN KEY (fkSupermercado) REFERENCES supermercado(idSupermercado));
 
 
-CREATE TABLE sensor (idSensor INT PRIMARY KEY AUTO_INCREMENT, tipoSensor VARCHAR(30) DEFAULT 'HC-SR04', dtInstalacao DATE, status ENUM('ativo', 'inativo', 'manutencao') DEFAULT 'ativo', ultimaManutencao DATE, fkSetor INT, CONSTRAINT fk_sensor_setor FOREIGN KEY (fkSetor) REFERENCES setor(idSetor), CONSTRAINT chk_sensor_manutencao CHECK (ultimaManutencao IS NULL OR ultimaManutencao >= dtInstalacao));
+CREATE TABLE sensor (idSensor INT PRIMARY KEY AUTO_INCREMENT, tipoSensor VARCHAR(30) DEFAULT 'HC-SR04', status ENUM('Ativo', 'Inativo', 'Manutencao') DEFAULT 'Ativo', fkSetor INT, CONSTRAINT fk_sensor_setor FOREIGN KEY (fkSetor) REFERENCES setor(idSetor));
 
 
-CREATE TABLE registro (idRegistro INT PRIMARY KEY AUTO_INCREMENT, dataHora DATETIME DEFAULT CURRENT_TIMESTAMP, distanciaCm DECIMAL(6,2), fkSensor INT, CONSTRAINT fk_registro_sensor FOREIGN KEY (fkSensor) REFERENCES sensor(idSensor));
+CREATE TABLE registro (idRegistro BIGINT PRIMARY KEY AUTO_INCREMENT, dataHora DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3), distanciaCm DECIMAL(6,2), fkSensor INT, CONSTRAINT fk_registro_sensor FOREIGN KEY (fkSensor) REFERENCES sensor(idSensor));
 
 
-INSERT INTO cliente (nome, email, senha) VALUES ('Ana Ribeiro', 'ana.ribeiro@infoconnect.test', 'senha123'), ('Bruno Martins', 'bruno.martins@infoconnect.test', 'senha123'), ('Carla Ferreira', 'carla.ferreira@infoconnect.test', 'senha123');
+INSERT INTO gestor (nome, cpf, email, telefoneContato) VALUES ('Ana Souza', '12345678901', 'ana@example.com', '11988880001'), ('Pedro Lima', '23456789012', 'pedro@example.com', '11988880002');
 
 
-INSERT INTO endereco (uf, cidade, logradouro, numero, cep) VALUES ('SP', 'Sao Paulo', 'Rua Exemplo das Lojas', '120', '01001000'), ('SP', 'Sao Paulo', 'Avenida Ficticia do Mercado', '855', '04002000'), ('SP', 'Campinas', 'Rua Demonstracao', '42', '13010000');
+INSERT INTO endereco (uf, cidade, logradouro, numero, cep) VALUES ('SP', 'Sao Paulo', 'Rua das Flores', '120', '04101000'), ('SP', 'Sao Paulo', 'Avenida do Parque', '350', '04002000');
 
 
-INSERT INTO supermercado (nomeFantasia, cnpj, emailInstitucional, fkCliente, fkEndereco) VALUES ('Mercado Aurora', '12345678000195', 'contato@aurora.test', 1, 1), ('Supermercado Horizonte', '98765432000100', 'contato@horizonte.test', 2, 2), ('Mercado Bairro Bom', '11222333000181', 'contato@bairro-bom.test', 3, 3);
+INSERT INTO supermercado (nomeFantasia, cnpj, fkGestor, fkEndereco) VALUES ('Mercado Aurora', '12345678000190', 1, 1), ('Mercado Central', '98765432000110', 2, 2);
 
 
-INSERT INTO cliente (nome, email, senha, fkSupermercado) VALUES ('Mariana Silva', 'mariana@aurora.test', 'senha1234', 1), ('Pedro Almeida', 'pedro@aurora.test', 'senha1234', 1), ('Luiza Costa', 'luiza@horizonte.test', 'senha1234', 2), ('Rafael Souza', 'rafael@bairro-bom.test', 'senha1234', 3);
+INSERT INTO usuario (nome, email, senha) VALUES ('Ana Souza', 'ana@example.com', 'TesteAurora01'), ('Bruno Santos', 'bruno@example.com', 'TesteAurora02'), ('Pedro Lima', 'pedro@example.com', 'TesteCentral01'), ('Julia Costa', 'julia@example.com', 'TesteCentral02'), ('Rafael Moreira', 'rafael@example.com', 'TesteRede01');
 
 
-INSERT INTO setor (nomeSetor, gondola, fkSupermercado) VALUES ('Bebidas', 'B1', 1), ('Higiene', 'H1', 1), ('Mercearia', 'M1', 1), ('Bebidas', 'B2', 2), ('Laticinios', 'L1', 2), ('Hortifruti', 'HF1', 3);
+INSERT INTO acesso (fkUsuario, fkSupermercado) VALUES (1, 1), (2, 1), (3, 2), (4, 2), (5, 1), (5, 2);
 
 
-INSERT INTO sensor (tipoSensor, dtInstalacao, status, ultimaManutencao, fkSetor) VALUES ('HC-SR04', '2026-09-30', 'ativo', '2026-10-20', 1), ('HC-SR04', '2026-09-30', 'ativo', NULL, 2), ('HC-SR04', '2026-10-01', 'ativo', '2026-10-19', 3), ('HC-SR04', '2026-10-02', 'manutencao', '2026-10-27', 4), ('HC-SR04', '2026-10-02', 'ativo', NULL, 5), ('HC-SR04', '2026-10-03', 'ativo', '2026-10-18', 6);
+INSERT INTO setor (nomeSetor, fkSupermercado) VALUES ('Bebidas', 1), ('Limpeza', 1), ('Bebidas', 2), ('Limpeza', 2);
 
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor) VALUES ('2026-10-27 09:00:00', 120.00, 1), ('2026-10-27 09:00:01', 55.00, 1), ('2026-10-27 09:00:02', 48.00, 1), ('2026-10-27 09:00:03', 47.00, 1), ('2026-10-27 09:00:04', 115.00, 1), ('2026-10-27 10:30:00', 140.00, 1), ('2026-10-27 10:30:01', 68.00, 1), ('2026-10-27 10:30:03', 61.00, 1), ('2026-10-27 10:30:05', 125.00, 1);
+INSERT INTO sensor (tipoSensor, status, fkSetor) VALUES ('HC-SR04', 'Ativo', 1), ('HC-SR04', 'Ativo', 2), ('HC-SR04', 'Ativo', 3), ('HC-SR04', 'Ativo', 4);
+
+
+INSERT INTO registro (dataHora, distanciaCm, fkSensor) VALUES ('2026-11-30 10:00:00.125', 145.30, 1), ('2026-11-30 10:00:01.125', 62.80, 1), ('2026-11-30 10:01:00.250', 118.40, 2), ('2026-11-30 10:01:01.250', 75.20, 2), ('2026-11-30 10:02:00.375', 132.10, 3), ('2026-11-30 10:02:01.375', 48.60, 3), ('2026-11-30 10:03:00.500', 106.70, 4), ('2026-11-30 10:03:01.500', 83.90, 4);
