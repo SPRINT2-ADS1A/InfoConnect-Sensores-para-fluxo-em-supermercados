@@ -1,2 +1,4 @@
 .DS_Store
-nodemodules
+node_modules/
+.env
+.env.dev

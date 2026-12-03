@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 CREATE DATABASE IF NOT EXISTS infoconnect;
 
 
@@ -59,3 +60,6 @@ INSERT INTO sensor (tipoSensor, status, fkSetor) VALUES ('HC-SR04', 'Ativo', 1),
 
 
 INSERT INTO registro (dataHora, distanciaCm, fkSensor) VALUES ('2026-11-30 10:00:00.125', 145.30, 1), ('2026-11-30 10:00:01.125', 62.80, 1), ('2026-11-30 10:01:00.250', 118.40, 2), ('2026-11-30 10:01:01.250', 75.20, 2), ('2026-11-30 10:02:00.375', 132.10, 3), ('2026-11-30 10:02:01.375', 48.60, 3), ('2026-11-30 10:03:00.500', 106.70, 4), ('2026-11-30 10:03:01.500', 83.90, 4);
+=======
+-- O arquivo está sendo revisado
+>>>>>>> be30845bb3e30f96a4f9328af20a485aa6bc4218

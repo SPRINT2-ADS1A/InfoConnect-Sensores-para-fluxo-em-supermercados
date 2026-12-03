@@ -40,22 +40,6 @@ flowchart LR
 
 </div>
 
-## 🔗 Links
-
-<!-- 🔧 Substitua os "#" pelos links reais do grupo -->
-
-<div align="center">
-
-| Documento | Link |
-|---|---|
-| Documentação | [Word](https://bandteccom-my.sharepoint.com/:w:/g/personal/fabricio_lima_sptech_school/IQABXzYAD0jQQoTdq5OQEgXjAWv9CT5TAsxHBnD9vaiSLwo?e=dNclvd) |
-| Backlog | [Excel](#) |
-| Tarefas | [Trello](https://trello.com/b/v9FwPukY/grupo-1-sprint-2) |
-| Slides | [Apresentação](https://www.canva.com/design/DAHUdNX9vuU/XfZ0nVdsGCjIKe2flIXiyQ/edit) |
-| Site Institucional | [Protótipo](https://www.figma.com/design/Xz9QYHZSdUI4lJbNYHU61Y/Prototipo-site---PI-Sprint-1?node-id=12-313&t=FWtlz2715xGLkSUN-0) |
-
-</div>
-
 ## 👥 Equipe
 
 <div align="center">
