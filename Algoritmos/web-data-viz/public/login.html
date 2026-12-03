@@ -88,13 +88,26 @@
                             sessionStorage.ID_USUARIO = usuario.id;
                             sessionStorage.NOME_USUARIO = usuario.nome;
                             sessionStorage.EMAIL_USUARIO = usuario.email;
-                            sessionStorage.FK_SUPERMERCADO = usuario.fkSupermercado;
-                            sessionStorage.NOME_SUPERMERCADO = usuario.mercado;
-                            sessionStorage.ADMINISTRADOR = usuario.administrador;
 
-                            div_mensagem.innerHTML = "Login realizado com sucesso!";
+                            var lojas = usuario.lojas || [usuario];
 
-                            window.location.href = "./dashboard-participacao/index.html";
+                            // Uma loja só: entra direto
+                            if (lojas.length == 1) {
+                                entrarNaLoja(lojas[0]);
+                                return;
+                            }
+
+                            // Mais de uma loja (tabela acesso): o usuário escolhe qual abrir
+                            div_mensagem.textContent = "Escolha o supermercado:";
+                            lojas.forEach(function (loja) {
+                                var botao = document.createElement("button");
+                                botao.type = "button";
+                                botao.textContent = loja.mercado;
+                                botao.style.margin = "6px";
+                                botao.onclick = function () { entrarNaLoja(loja); };
+                                div_mensagem.appendChild(document.createElement("br"));
+                                div_mensagem.appendChild(botao);
+                            });
                         });
                     } else {
                         return resposta.text().then(function (mensagem) {
@@ -107,6 +120,16 @@
                 });
 
             return false;
+        }
+
+        // Guarda a loja escolhida na sessão e abre a dashboard dela
+        function entrarNaLoja(loja) {
+            sessionStorage.FK_SUPERMERCADO = loja.fkSupermercado;
+            sessionStorage.NOME_SUPERMERCADO = loja.mercado;
+            sessionStorage.ADMINISTRADOR = loja.administrador;
+
+            div_mensagem.textContent = "Login realizado com sucesso!";
+            window.location.href = "./dashboard-participacao/index.html";
         }
     </script>
 </body>

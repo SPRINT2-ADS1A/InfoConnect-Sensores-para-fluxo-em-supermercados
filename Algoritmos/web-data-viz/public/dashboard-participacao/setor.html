@@ -31,7 +31,6 @@
         <div class="topo">
             <div>
                 <h1 id="titulo">Setor</h1>
-                <p id="local"></p>
             </div>
             <p class="periodo" id="periodo">Carregando...</p>
         </div>
@@ -84,7 +83,6 @@
 
                 document.title = "Setor " + setor.nome + " · InfoConnect";
                 document.getElementById("titulo").textContent = "Setor: " + setor.nome;
-                document.getElementById("local").textContent = setor.local;
                 document.getElementById("periodo").textContent = dados.mercado + " · " + dados.periodo;
                 document.getElementById("legenda_linha").innerHTML =
                     "<i></i>fatia normal do setor (" + faixa(setor.fatiaParadas, "%") + ")";

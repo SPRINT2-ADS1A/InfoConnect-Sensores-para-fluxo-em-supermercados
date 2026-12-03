@@ -12,13 +12,17 @@ function autenticar(req, res) {
         usuarioModel.autenticar(email, senha)
             .then(function (usuario) {
                 if (usuario) {
+                    // lojas: todas as lojas que o usuário acessa (tabela acesso).
+                    // fkSupermercado, mercado e administrador: a primeira loja, já pronta para a sessão.
+                    var primeira = usuario.lojas[0];
                     res.json({
                         id: usuario.id,
                         nome: usuario.nome,
                         email: usuario.email,
-                        fkSupermercado: usuario.fkSupermercado,
-                        administrador: usuario.administrador,
-                        mercado: usuario.mercado
+                        fkSupermercado: primeira.fkSupermercado,
+                        administrador: primeira.administrador,
+                        mercado: primeira.mercado,
+                        lojas: usuario.lojas
                     });
                 } else {
                     res.status(403).send("E-mail ou senha inválidos!");

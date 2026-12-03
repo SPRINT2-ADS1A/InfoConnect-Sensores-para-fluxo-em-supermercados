@@ -14,10 +14,10 @@ function buscarMercado(idSupermercado) {
     return database.executar(instrucaoSql, [idSupermercado]);
 }
 
-// Setores do mercado e o local de cada gôndola (menu da dashboard)
+// Setores do mercado (menu da dashboard)
 function listarSetores(idSupermercado) {
     var instrucaoSql = `
-        SELECT idSetor, nomeSetor, gondola
+        SELECT idSetor, nomeSetor
         FROM setor
         WHERE fkSupermercado = ?
         ORDER BY nomeSetor;

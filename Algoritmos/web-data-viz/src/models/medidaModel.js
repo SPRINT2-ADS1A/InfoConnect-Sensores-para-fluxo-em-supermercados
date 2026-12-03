@@ -3,7 +3,7 @@ var database = require("../database/config");
 function listarSetores(idSupermercado) {
     // Inclui os setores do mercado mesmo quando ainda não possuem leituras.
     var instrucaoSql = `
-        SELECT idSetor, nomeSetor, gondola
+        SELECT idSetor, nomeSetor
         FROM setor
         WHERE fkSupermercado = ?
         ORDER BY idSetor;

@@ -208,7 +208,7 @@ function organizarSemanas(linhas, foraDaConta) {
 }
 
 // Calcula os cards da loja e os três indicadores de cada setor.
-// setores: [{ idSetor, nomeSetor, gondola }]  linhas: resultado do buscarSemanas
+// setores: [{ idSetor, nomeSetor }]  linhas: resultado do buscarSemanas
 // sensores: resultado do avaliarSensores (opcional)
 function calcularIndicadores(setores, linhas, semanaAtual, sensores) {
     sensores = sensores || {};
@@ -302,7 +302,6 @@ function calcularIndicadores(setores, linhas, semanaAtual, sensores) {
         return {
             id: setor.idSetor,
             nome: setor.nomeSetor,
-            local: setor.gondola,
             passagens: doSetor(semanaAtual).passagens,
             paradas: doSetor(semanaAtual).paradas,
             dadosCompletos: !semDados,
