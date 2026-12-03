@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visão geral · InfoConnect</title>
+    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- Versões fixas: uma atualização grande do Chart.js poderia quebrar o mapa de calor -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <!-- Mostra os valores escritos dentro dos gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2"></script>
+    <script src="../js/dashboardParticipacao.js"></script>
+</head>
+<body>
+
+    <header>
+        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <nav class="nav-bar">
+            <a href="../index.html">Home</a>
+            <a href="../index.html#sobre">Sobre</a>
+            <a href="../servicos.html">Serviços</a>
+            <a href="../simulador.html">Simulador</a>
+        </nav>
+        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+    </header>
+
+    <div class="pagina">
+        <!-- Menu de setores: montado com os setores do banco -->
+        <nav class="seletor" aria-label="Telas da dashboard" id="menu_setores"></nav>
+        <div class="topo">
+            <div>
+                <h1>Visão geral da loja</h1>
+            </div>
+            <p class="periodo" id="periodo">Carregando...</p>
+        </div>
+
+        <div id="conteudo">
+            <!-- Totais da loja e setores que mais mudaram de fatia -->
+            <div class="linha" id="cards"></div>
+
+            <div class="linha">
+                <div class="cartao largura-45">
+                    <h2>Fatia de cada setor nas paradas da loja</h2>
+                    <p class="sub" id="sub_barras">A parte das paradas da loja que ficou com cada setor. Clique em uma barra para ver o setor.</p>
+                    <div class="caixa-grafico"><canvas id="grafico_setores"></canvas></div>
+                </div>
+
+                <div class="cartao largura-55">
+                    <h2>Quando a loja enche</h2>
+                    <p class="sub">Passagens por dia e hora. Os números marcam os picos.</p>
+                    <div class="caixa-grafico mapa"><canvas id="grafico_mapa"></canvas></div>
+                    <div class="escala">menos movimento <i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i><i class="n5"></i><i class="n6"></i><i class="n7"></i> mais movimento</div>
+                </div>
+            </div>
+
+            <!-- O que fazer: as ações vêm prontas da API -->
+            <div class="cartao" style="margin-bottom: 20px;">
+                <h2 style="margin-bottom: 16px;">O que fazer</h2>
+                <div id="lista_acoes"></div>
+            </div>
+
+            <!-- Calendário de eventos: semanas que ficam fora da comparação -->
+            <div class="cartao" style="margin-bottom: 16px;">
+                <h2>Calendário de eventos</h2>
+                <p class="sub">Semanas especiais: os números aparecem sem nota e elas ficam fora da comparação.</p>
+                <div class="eventos">
+                    <span><b>Black Friday</b> · semana de 23 a 29/11</span>
+                    <span><b>Natal</b> · semana de 21 a 27/12</span>
+                    <span><b>Ano Novo</b> · semana de 28/12 a 03/01</span>
+                    <span><b>Carnaval</b> · semana de 8 a 14/02</span>
+                    <span><b>Páscoa</b> · semana de 22 a 28/03</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <b>Passagem</b> = alguém detectado a menos de 90 cm do sensor. <b>Parada</b> = passagem de 3 segundos ou mais.
+        <b>Fatia</b> = a parte das paradas (ou passagens) da loja que ficou com o setor; as fatias de todos os setores somam 100%.
+        <b>Costume</b> e <b>normal</b> = menor e maior valor nas 4 semanas comuns anteriores (semanas do calendário de eventos ficam de fora): mais de 1 ponto acima é Bom, mais de 1 ponto abaixo é Ruim; dentro disso é Normal, porque toda semana os números oscilam um pouco por acaso (no "Passaram", a margem é de 2%).
+        O "Pararam" recebe nota por quantos de cada 100 que passaram pararam.
+        Quando a loja inteira enche ou esvazia, a fatia de cada setor fica estável; se ela muda, foi algo naquele setor.
+    </footer>
+
+    <script>
+        // Busca a dashboard na API e preenche a página
+        buscarDashboard()
+            .then(function (dados) {
+                document.getElementById("periodo").textContent = dados.mercado + " · " + dados.periodo;
+                montarMenu(dados, null);
+                montarCards(dados);
+                document.getElementById("sub_barras").textContent =
+                    "A parte das paradas da loja que ficou com cada setor. Os " + dados.ordemGrafico.length +
+                    " somam 100%. Clique em uma barra para ver o setor.";
+                desenharBarras(dados, null);
+                desenharMapa(dados.loja.mapa);
+                montarAcoes(dados.acoes);
+            })
+            .catch(mostrarErro);
+
+        // Os 4 cards: totais da loja e os setores que mais ganharam e perderam fatia
+        function montarCards(dados) {
+            var passaram = dados.loja.passaram;
+            var pararam = dados.loja.pararam;
+
+            var cards = [
+                kpi("Passaram na semana", milhar(passaram.atual), passaram.veredito,
+                    "passagens nos " + dados.loja.setoresNaConta + " setores · costume desta loja: " +
+                    milhar(passaram.min) + " a " + milhar(passaram.max) + textoOscila(passaram)),
+                // A nota do "Pararam" vem de quantos de cada 100 que passaram pararam
+                kpi("Pararam na semana", milhar(pararam.total), pararam.veredito,
+                    "<b>" + pararam.atual + " de cada 100</b> pessoas que passaram pararam · normal: " +
+                    faixa(pararam, "") + " de cada 100" + textoOscila(pararam)),
+                cardDestaque("Setor que mais ganhou fatia", dados, dados.maisGanhou, "bom", "acima"),
+                cardDestaque("Setor que mais perdeu fatia", dados, dados.maisPerdeu, "ruim", "abaixo")
+            ];
+
+            document.getElementById("cards").innerHTML = cards.join("");
+        }
+
+        // Card do setor que mais ganhou (ou perdeu) fatia. Sem setor: "Nenhum".
+        function cardDestaque(titulo, dados, idSetor, veredito, lado) {
+            if (!idSetor) {
+                var texto = dados.evento ? "semana de evento: sem comparação" : "nenhum setor ficou " + lado + " do normal";
+                return kpi(titulo, "Nenhum", dados.evento ? null : "normal", texto);
+            }
+
+            var setor = dados.setores.filter(function (s) { return s.id == idSetor; })[0];
+            return kpi(titulo, escapar(setor.nome), veredito,
+                "fatia das paradas da loja " + mudanca(setor.fatiaParadas) + " · normal: " + faixa(setor.fatiaParadas, "%"));
+        }
+    </script>
+
+</body>
+</html>

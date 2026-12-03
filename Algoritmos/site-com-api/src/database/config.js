@@ -6,13 +6,19 @@ var mySqlConfig = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT,
-    dateStrings: true // Mantem dataHora no horario do MySQL.
+    dateStrings: true, // Mantem dataHora no horario do MySQL.
+    // Banco na mesma máquina: pode receber a chave do MySQL 8 sem TLS.
+    allowPublicKeyRetrieval: process.env.DB_HOST == "localhost"
 };
 
 // Executa os SELECTs e INSERTs da aplicacao.
 function executar(instrucao, valores) {
     return new Promise(function (resolve, reject) {
         var conexao = mysql.createConnection(mySqlConfig);
+        // Sem isso, um erro de conexão derruba a API inteira.
+        conexao.on("error", function (erro) {
+            reject(erro);
+        });
         conexao.query(instrucao, valores || [], function (erro, resultados) {
             conexao.end();
             if (erro) {

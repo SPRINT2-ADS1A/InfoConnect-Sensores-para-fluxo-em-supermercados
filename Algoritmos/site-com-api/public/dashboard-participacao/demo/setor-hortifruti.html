@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Setor Laticínios · InfoConnect</title>
-    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <title>Setor Hortifruti · InfoConnect</title>
+    <link rel="stylesheet" href="../../css/style-dashboard-participacao.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Mostra os valores escritos dentro dos gráficos -->
@@ -13,30 +13,30 @@
 <body>
 
     <header>
-        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <a href="../../index.html"><img src="../../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
         <nav class="nav-bar">
-            <a href="../index.html">Home</a>
-            <a href="../index.html#sobre">Sobre</a>
-            <a href="../servicos.html">Serviços</a>
-            <a href="../simulador.html">Simulador</a>
+            <a href="../../index.html">Home</a>
+            <a href="../../index.html#sobre">Sobre</a>
+            <a href="../../servicos.html">Serviços</a>
+            <a href="../../simulador.html">Simulador</a>
         </nav>
-        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+        <a href="../../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
     </header>
 
     <div class="pagina">
         <nav class="seletor" aria-label="Telas da dashboard">
             <span>Ver:</span>
             <a href="index.html"><i class="fa-solid fa-store"></i> Visão geral</a>
-            <a href="setor-hortifruti.html">Hortifruti</a>
+            <a href="setor-hortifruti.html" class="ativo">Hortifruti</a>
             <a href="setor-bebidas.html">Bebidas<i class="ponto verde" title="Ganhou fatia"></i></a>
-            <a href="setor-laticinios.html" class="ativo">Laticínios</a>
+            <a href="setor-laticinios.html">Laticínios</a>
             <a href="setor-higiene.html">Higiene</a>
             <a href="setor-limpeza.html">Limpeza<i class="ponto vermelho" title="Perdeu fatia"></i></a>
         </nav>
         <div class="topo">
             <div>
-                <h1>Setor: Laticínios</h1>
-                <p>Parede refrigerada, no fundo da loja</p>
+                <h1>Setor: Hortifruti</h1>
+                <p>Ilha central, na entrada da loja</p>
             </div>
             <p class="periodo">Mercado Aurora · 19 a 25 de outubro de 2026</p>
         </div>
@@ -45,18 +45,18 @@
         <div class="linha">
             <div class="cartao kpi">
                 <h3>Fatia no movimento da loja</h3>
-                <div class="valor"><span class="numero">15%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
-                <p>das passagens da loja passaram por aqui (1.090) · estável em 15% · normal: 15%</p>
+                <div class="valor"><span class="numero">19%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>das passagens da loja passaram por aqui (1.398) · estável em 19% · normal: 19% a 20%</p>
             </div>
             <div class="cartao kpi">
                 <h3>Fatia nas paradas da loja</h3>
-                <div class="valor"><span class="numero">16%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
-                <p>das paradas da loja foram aqui (413) · caiu de 17% para 16% · normal: 15% a 17%</p>
+                <div class="valor"><span class="numero">25%<small> da loja</small></span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>das paradas da loja foram aqui (637) · estável em 25% · normal: 24% a 25%</p>
             </div>
             <div class="cartao kpi">
                 <h3>Passaram sem parar</h3>
-                <div class="valor"><span class="numero">677</span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
-                <p>pessoas não pararam · <b>62 de cada 100</b> que passaram · normal: 60 a 63 de cada 100</p>
+                <div class="valor"><span class="numero">761</span><span class="selo normal"><i class="fa-solid fa-equals"></i> Normal</span></div>
+                <p>pessoas não pararam · <b>54 de cada 100</b> que passaram · normal: 53 a 55 de cada 100</p>
             </div>
         </div>
 
@@ -71,7 +71,7 @@
                 <h2>A fatia do setor mudou?</h2>
                 <p class="sub">Parte das paradas da loja que ficou com este setor, semana a semana.</p>
                 <div class="caixa-grafico"><canvas id="grafico_linha"></canvas></div>
-                <p class="legenda"><i></i>fatia normal do setor (15% a 17%)</p>
+                <p class="legenda"><i></i>fatia normal do setor (24% a 25%)</p>
             </div>
         </div>
 
@@ -84,7 +84,7 @@
                 </div>
                 <div class="acao">
                     <span class="selo normal"><i class="fa-solid fa-clock"></i> Planejar</span>
-                    <span><b>Calendário:</b> promoção e degustação no sábado (melhor dia); repor antes dos picos (no sábado às 10h e na sexta às 18h).</span>
+                    <span><b>Calendário:</b> promoção e degustação no domingo (melhor dia); repor antes dos picos (no sábado às 10h e na sexta às 18h).</span>
                 </div>
         </div>
     </div>
@@ -106,8 +106,8 @@
         var idsSetores = ["bebidas", "hortifruti", "laticinios", "higiene", "limpeza"];
         var participacao = [33, 25, 16, 15, 11];    // em % das paradas da loja
         var situacao = ["↑ subiu de 30% para 33%", "normal", "normal", "normal", "↓ caiu de 13% para 11%"];
-        var coresBarras = ["#0CA30C55", "#2A78D655", "#2A78D6", "#2A78D655", "#D03B3B55"];     // verde = subiu, vermelho = caiu, azul = normal
-        var setorAtual = 2;      // posição do setor desta página (-1 na visão geral)
+        var coresBarras = ["#0CA30C55", "#2A78D6", "#2A78D655", "#2A78D655", "#D03B3B55"];     // verde = subiu, vermelho = caiu, azul = normal
+        var setorAtual = 1;      // posição do setor desta página (-1 na visão geral)
         var escalaMaxima = Math.ceil((Math.max.apply(null, participacao) + 5) / 5) * 5;   // o maior valor mais uma folga
 
         new Chart(document.getElementById("grafico_setores"), {
@@ -182,9 +182,9 @@
 
         // ---------- A participação mudou? (linha com a faixa normal em cinza) ----------
         var semanas = ["21/09", "28/09", "05/10", "12/10", "19/10"];
-        var participacaoSemanas = [16, 15, 15, 17, 16];   // % das paradas da loja em cada semana
-        var normalMinimo = 15;
-        var normalMaximo = 17;
+        var participacaoSemanas = [24, 25, 25, 25, 25];   // % das paradas da loja em cada semana
+        var normalMinimo = 24;
+        var normalMaximo = 25;
 
         new Chart(document.getElementById("grafico_linha"), {
             type: "line",
@@ -209,7 +209,7 @@
                         order: 2
                     },
                     {
-                        label: "Laticínios",
+                        label: "Hortifruti",
                         data: participacaoSemanas,
                         borderColor: "#2A78D6",
                         borderWidth: 2,
@@ -247,8 +247,8 @@
                 },
                 scales: {
                     y: {
-                        min: 10,
-                        max: 20,
+                        min: 20,
+                        max: 30,
                         ticks: { stepSize: 5, callback: function(valor) { return valor + "%"; } }
                     },
                     x: {

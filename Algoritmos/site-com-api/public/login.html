@@ -78,24 +78,10 @@
                 .then(function (resposta) {
                     if (resposta.ok) {
                         return resposta.json().then(function (usuario) {
-                            var pastaMercado;
-                            var pastaPerfil;
-
-                            if (usuario.fkSupermercado == 1) {
-                                pastaMercado = "dashboardMercado1";
-                            } else if (usuario.fkSupermercado == 2) {
-                                pastaMercado = "dashboardMercado2";
-                            } else {
-                                div_mensagem2.innerHTML = "Supermercado sem dashboard configurada.";
-                                return;
-                            }
-
-                            if (usuario.administrador === 1) {
-                                pastaPerfil = "dashboardgerente";
-                            } else if (usuario.administrador === 0) {
-                                pastaPerfil = "dashboardcliente";
-                            } else {
-                                div_mensagem2.innerHTML = "Perfil de usuário inválido.";
+                            // A dashboard é a mesma para todos os mercados: ela busca na API
+                            // os dados do supermercado guardado na sessão.
+                            if (!usuario.fkSupermercado) {
+                                div_mensagem2.innerHTML = "Usuário sem supermercado cadastrado.";
                                 return;
                             }
 
@@ -108,8 +94,7 @@
 
                             div_mensagem.innerHTML = "Login realizado com sucesso!";
 
-                            window.location.href =
-                                "./pastaDashboard/" + pastaMercado + "/" + pastaPerfil + "/index.html";
+                            window.location.href = "./dashboard-participacao/index.html";
                         });
                     } else {
                         return resposta.text().then(function (mensagem) {

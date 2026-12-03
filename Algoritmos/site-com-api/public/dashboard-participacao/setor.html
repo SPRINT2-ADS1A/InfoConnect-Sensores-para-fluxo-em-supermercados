@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setor · InfoConnect</title>
+    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- Versões fixas: uma atualização grande do Chart.js poderia quebrar os gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <!-- Mostra os valores escritos dentro dos gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script src="../js/dashboardParticipacao.js"></script>
+</head>
+<body>
+
+    <header>
+        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <nav class="nav-bar">
+            <a href="../index.html">Home</a>
+            <a href="../index.html#sobre">Sobre</a>
+            <a href="../servicos.html">Serviços</a>
+            <a href="../simulador.html">Simulador</a>
+        </nav>
+        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+    </header>
+
+    <div class="pagina">
+        <!-- Menu de setores: montado com os setores do banco -->
+        <nav class="seletor" aria-label="Telas da dashboard" id="menu_setores"></nav>
+        <div class="topo">
+            <div>
+                <h1 id="titulo">Setor</h1>
+                <p id="local"></p>
+            </div>
+            <p class="periodo" id="periodo">Carregando...</p>
+        </div>
+
+        <div id="conteudo">
+            <!-- Fatia do setor no movimento e nas paradas da loja, e quem passou sem parar -->
+            <div class="linha" id="cards"></div>
+
+            <div class="linha">
+                <div class="cartao largura-45">
+                    <h2>Fatia de cada setor nas paradas da loja</h2>
+                    <p class="sub">Onde este setor está em relação aos outros. Clique em outra barra para trocar de setor.</p>
+                    <div class="caixa-grafico"><canvas id="grafico_setores"></canvas></div>
+                </div>
+
+                <div class="cartao largura-55">
+                    <h2>A fatia do setor mudou?</h2>
+                    <p class="sub">Parte das paradas da loja que ficou com este setor, semana a semana.</p>
+                    <div class="caixa-grafico"><canvas id="grafico_linha"></canvas></div>
+                    <p class="legenda" id="legenda_linha"><i></i>fatia normal do setor</p>
+                </div>
+            </div>
+
+            <!-- O que fazer neste setor: as ações vêm prontas da API -->
+            <div class="cartao" style="margin-bottom: 16px;">
+                <h2 style="margin-bottom: 16px;">O que fazer neste setor</h2>
+                <div id="lista_acoes"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <b>Passagem</b> = alguém detectado a menos de 90 cm do sensor. <b>Parada</b> = passagem de 3 segundos ou mais.
+        <b>Fatia</b> = a parte das paradas (ou passagens) da loja que ficou com o setor; as fatias de todos os setores somam 100%.
+        <b>Costume</b> e <b>normal</b> = menor e maior valor nas 4 semanas comuns anteriores (semanas do calendário de eventos ficam de fora): mais de 1 ponto acima é Bom, mais de 1 ponto abaixo é Ruim; dentro disso é Normal, porque toda semana os números oscilam um pouco por acaso (no "Passaram", a margem é de 2%).
+        O "Pararam" recebe nota por quantos de cada 100 que passaram pararam.
+        Quando a loja inteira enche ou esvazia, a fatia de cada setor fica estável; se ela muda, foi algo naquele setor.
+    </footer>
+
+    <script>
+        // Setor desta página: setor.html?id=5
+        var idSetor = Number(new URLSearchParams(window.location.search).get("id"));
+
+        buscarDashboard()
+            .then(function (dados) {
+                var setor = dados.setores.filter(function (s) { return s.id == idSetor; })[0];
+                if (!setor) {
+                    throw new Error("Setor não encontrado neste supermercado.");
+                }
+
+                document.title = "Setor " + setor.nome + " · InfoConnect";
+                document.getElementById("titulo").textContent = "Setor: " + setor.nome;
+                document.getElementById("local").textContent = setor.local;
+                document.getElementById("periodo").textContent = dados.mercado + " · " + dados.periodo;
+                document.getElementById("legenda_linha").innerHTML =
+                    "<i></i>fatia normal do setor (" + faixa(setor.fatiaParadas, "%") + ")";
+
+                montarMenu(dados, setor.id);
+                montarCards(setor);
+                desenharBarras(dados, setor.id);
+                desenharLinha(setor, dados.semanasGrafico);
+                montarAcoes(setor.acoes);
+            })
+            .catch(mostrarErro);
+
+        // Os 3 cards do setor
+        function montarCards(setor) {
+            var movimento = setor.fatiaMovimento;
+            var paradas = setor.fatiaParadas;
+            var semParar = setor.semParar;
+
+            var cards = [
+                kpi("Fatia no movimento da loja", movimento.atual + "%<small> da loja</small>", movimento.veredito,
+                    "das passagens da loja passaram por aqui (" + milhar(setor.passagens) + ") · " +
+                    mudanca(movimento) + " · normal: " + faixa(movimento, "%") + textoOscila(movimento)),
+                kpi("Fatia nas paradas da loja", paradas.atual + "%<small> da loja</small>", paradas.veredito,
+                    "das paradas da loja foram aqui (" + milhar(setor.paradas) + ") · " +
+                    mudanca(paradas) + " · normal: " + faixa(paradas, "%") + textoOscila(paradas)),
+                // Mais gente passando sem parar é Ruim; menos é Bom (a API já inverte a nota)
+                kpi("Passaram sem parar", milhar(semParar.pessoas), semParar.veredito,
+                    "pessoas não pararam · <b>" + semParar.atual + " de cada 100</b> que passaram · normal: " +
+                    faixa(semParar, "") + " de cada 100" + textoOscila(semParar))
+            ];
+
+            document.getElementById("cards").innerHTML = cards.join("");
+        }
+    </script>
+
+</body>
+</html>
