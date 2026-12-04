@@ -53,6 +53,35 @@ function autenticar(email, senha) {
         });
 }
 
+// Lojas que o usuário acessa (tabela acesso), dizendo em quais ele é o gestor.
+// Alimenta o botão "Mudar mercado" da dashboard.
+function listarLojas(idUsuario) {
+    var instrucaoSql = `
+        SELECT
+            supermercado.idSupermercado AS fkSupermercado,
+            supermercado.nomeFantasia AS mercado,
+            ${EH_GERENTE} AS administrador
+        FROM usuario
+        JOIN acesso
+            ON acesso.fkUsuario = usuario.idUsuario
+        JOIN supermercado
+            ON supermercado.idSupermercado = acesso.fkSupermercado
+        LEFT JOIN gestor
+            ON gestor.idGestor = supermercado.fkGestor
+        WHERE usuario.idUsuario = ?
+        ORDER BY supermercado.nomeFantasia;
+    `;
+    return database.executar(instrucaoSql, [idUsuario]).then(function (linhas) {
+        return linhas.map(function (linha) {
+            return {
+                fkSupermercado: linha.fkSupermercado,
+                mercado: linha.mercado,
+                administrador: Number(linha.administrador)
+            };
+        });
+    });
+}
+
 function cadastrar(dadosCadastro, contaGerente) {
     // Se algum INSERT falhar, a transação desfaz os anteriores.
     return database.executarTransacao(function (conexao) {
@@ -230,4 +259,4 @@ function excluir(id, mercado) {
     });
 }
 
-module.exports = { autenticar, cadastrar, listar, criarFuncionario, editar, excluir };
+module.exports = { autenticar, listarLojas, cadastrar, listar, criarFuncionario, editar, excluir };

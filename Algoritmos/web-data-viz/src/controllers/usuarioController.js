@@ -35,6 +35,22 @@ function autenticar(req, res) {
     }
 }
 
+// GET /usuarios/:idUsuario/lojas -> lojas do usuário (botão "Mudar mercado" da dashboard)
+function listarLojas(req, res) {
+    if (!/^\d+$/.test(req.params.idUsuario)) {
+        res.status(400).send("Usuário inválido.");
+        return;
+    }
+    usuarioModel.listarLojas(req.params.idUsuario)
+        .then(function (lojas) {
+            res.json(lojas);
+        })
+        .catch(function (erro) {
+            console.log("Erro ao listar as lojas:", erro.code);
+            res.status(500).send("Erro ao listar as lojas.");
+        });
+}
+
 function cadastrar(req, res) {
     // Recebe os campos enviados pelo cadastro.html.
     var nomeFantasia = req.body.nomeFantasiaServer;
@@ -115,8 +131,13 @@ function validarSenha(senha) {
     return typeof senha === "string" && senha.trim() && senha.length >= 8 && senha.length <= 72;
 }
 
+// Qualquer supermercado cadastrado (id inteiro positivo), não só o 1 e o 2
+function mercadoValido(id) {
+    return typeof id === "string" && /^[1-9]\d*$/.test(id);
+}
+
 function listar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    if (!mercadoValido(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
     const id = req.query.fkSupermercado;
     usuarioModel.listar(id).then(function (funcionarios) {
         res.json({ funcionarios: funcionarios });
@@ -124,7 +145,7 @@ function listar(req, res, next) {
 }
 
 function criar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    if (!mercadoValido(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
     const { nome, email, senha } = req.body;
     if (!validarConta(nome, email) || !validarSenha(senha)) return res.status(400).send("Confira os dados e a senha de 8 a 72 caracteres.");
     usuarioModel.criarFuncionario(req.query.fkSupermercado, { nome: nome.trim(), email: email.trim(), senha })
@@ -132,7 +153,7 @@ function criar(req, res, next) {
 }
 
 function editar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    if (!mercadoValido(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
     const { nome, email } = req.body;
     if (!/^\d+$/.test(req.params.id) || !validarConta(nome, email)) return res.status(400).send("Confira os dados do funcionário.");
     usuarioModel.editar(req.params.id, req.query.fkSupermercado, nome.trim(), email.trim())
@@ -143,7 +164,7 @@ function editar(req, res, next) {
 }
 
 function excluir(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
+    if (!mercadoValido(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
     if (!/^\d+$/.test(req.params.id)) return res.status(400).send("Identificador inválido.");
     usuarioModel.excluir(req.params.id, req.query.fkSupermercado)
         .then(function (resultado) {
@@ -152,4 +173,4 @@ function excluir(req, res, next) {
         }).catch(next);
 }
 
-module.exports = { autenticar, cadastrar, listar, criar, editar, excluir };
+module.exports = { autenticar, listarLojas, cadastrar, listar, criar, editar, excluir };

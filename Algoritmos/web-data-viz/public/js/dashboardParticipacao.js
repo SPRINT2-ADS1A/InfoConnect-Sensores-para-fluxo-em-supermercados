@@ -13,7 +13,7 @@ function mercadoDaSessao() {
     return mercado;
 }
 
-// Semana escolhida na URL (?semana=2026-10-19). Vazia = última semana completa.
+// Semana escolhida na URL (?semana=2026-10-19). Vazia = semana em andamento (ao vivo).
 function semanaDaUrl() {
     return new URLSearchParams(window.location.search).get("semana") || "";
 }
@@ -31,12 +31,280 @@ function linkDashboard(pagina, idSetor) {
     return pagina + (texto ? "?" + texto : "");
 }
 
-// GET /dashboard/:idSupermercado?semana=... -> JSON com a dashboard inteira
+// ---------- Ao vivo ----------
+
+// De quanto em quanto tempo a dashboard busca os dados de novo
+var INTERVALO_AO_VIVO = 2000;    // 2 segundos (conta a partir do fim da busca anterior)
+
+// Segunda-feira da semana em andamento, "AAAA-MM-DD" no horário local
+function segundaDestaSemana() {
+    var hoje = new Date();
+    var diasDesdeSegunda = (hoje.getDay() + 6) % 7;   // domingo = 6
+    var segunda = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasDesdeSegunda);
+    var mes = String(segunda.getMonth() + 1).padStart(2, "0");
+    var dia = String(segunda.getDate()).padStart(2, "0");
+    return segunda.getFullYear() + "-" + mes + "-" + dia;
+}
+
+// "AAAA-MM-DD" de uma data, no horário local
+function dataTexto(data) {
+    var mes = String(data.getMonth() + 1).padStart(2, "0");
+    var dia = String(data.getDate()).padStart(2, "0");
+    return data.getFullYear() + "-" + mes + "-" + dia;
+}
+
+// Segunda-feira da semana de uma data "AAAA-MM-DD"
+function segundaDaSemana(texto) {
+    var partes = texto.split("-");
+    var data = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+    data.setDate(data.getDate() - (data.getDay() + 6) % 7);
+    return dataTexto(data);
+}
+
+// Semana que a dashboard está mostrando
+function semanaMostrada() {
+    return semanaDaUrl() || segundaDestaSemana();
+}
+
+// Função que busca e redesenha na hora (preenchida pelo buscarDashboard)
+var atualizarAgora = function () {};
+
+// Busca a dashboard e redesenha a página sozinha a cada INTERVALO_AO_VIVO.
+// As páginas continuam usando buscarDashboard().then(desenhar).catch(mostrarErro):
+// o "then" aqui guarda a função que desenha e a chama de novo a cada busca.
 function buscarDashboard() {
-    var url = "/dashboard/" + mercadoDaSessao();
-    if (semanaDaUrl()) {
-        url += "?semana=" + semanaDaUrl();
+    return {
+        then: function (desenhar) {
+            var tratarErro = mostrarErro;
+            var jaDesenhou = false;
+            var versao = 0;        // muda quando o usuário troca a semana: respostas antigas são descartadas
+            var temporizador = null;
+
+            function ciclo() {
+                var minhaVersao = ++versao;
+                clearTimeout(temporizador);
+
+                buscarDashboardUmaVez()
+                    .then(function (dados) {
+                        if (minhaVersao != versao) {
+                            return;   // chegou depois de uma troca de semana: ignora
+                        }
+                        desenhar(dados);
+                        jaDesenhou = true;
+                        montarTopo(dados);
+                    })
+                    .catch(function (erro) {
+                        if (!jaDesenhou) {
+                            tratarErro(erro);   // erro na primeira carga: mostra e para
+                            return "parar";
+                        }
+                        // erro numa atualização: mantém a tela e tenta de novo
+                        console.warn("Falha ao atualizar a dashboard:", erro.message);
+                    })
+                    .then(function (resultado) {
+                        if (resultado != "parar" && minhaVersao == versao) {
+                            temporizador = setTimeout(ciclo, INTERVALO_AO_VIVO);
+                        }
+                    });
+            }
+
+            atualizarAgora = ciclo;
+            ciclo();
+
+            return {
+                catch: function (funcaoErro) {
+                    tratarErro = funcaoErro;
+                }
+            };
+        }
+    };
+}
+
+// ---------- Topo: botão de mercado e botão de semana ----------
+// Fica no lugar do texto "Mercado · período" (o #periodo da página).
+// É criado uma vez; a cada atualização só os textos mudam, para não fechar o menu aberto.
+
+function montarTopo(dados) {
+    var periodo = document.getElementById("periodo");
+    if (!periodo) {
+        return;
     }
+
+    var topo = document.getElementById("controles_topo");
+    if (!topo) {
+        topo = criarTopo();
+        periodo.style.display = "none";
+        periodo.parentNode.insertBefore(topo, periodo.nextSibling);
+    }
+
+    document.getElementById("nome_mercado").textContent = dados.mercado;
+    document.getElementById("texto_semana").textContent = dados.periodo;
+
+    var hora = new Date().toLocaleTimeString("pt-BR");
+    var aoVivo = semanaMostrada() == segundaDestaSemana();
+    var status = document.getElementById("status_atualizacao");
+    status.innerHTML = (aoVivo ? '<i class="bolinha-ao-vivo"></i>ao vivo · ' : "") + "atualizado às " + hora;
+}
+
+function criarTopo() {
+    var topo = document.createElement("div");
+    topo.className = "controles-topo";
+    topo.id = "controles_topo";
+    topo.innerHTML =
+        '<div class="controle-menu">' +
+        '    <button type="button" class="botao-topo" id="botao_mercado" aria-haspopup="true" aria-expanded="false" title="Mudar mercado">' +
+        '        <i class="fa-solid fa-store"></i><span id="nome_mercado"></span><i class="fa-solid fa-chevron-down seta"></i>' +
+        '    </button>' +
+        '    <div class="lista-mercados" id="lista_mercados" hidden></div>' +
+        '</div>' +
+        '<div class="controle-menu">' +
+        '    <button type="button" class="botao-topo" id="botao_semana" title="Escolher a semana">' +
+        '        <i class="fa-regular fa-calendar"></i><span id="texto_semana"></span><i class="fa-solid fa-chevron-down seta"></i>' +
+        '    </button>' +
+        '    <input type="date" class="data-escondida" id="data_semana" tabindex="-1" aria-label="Escolha um dia da semana">' +
+        '</div>' +
+        '<span class="status-atualizacao" id="status_atualizacao"></span>';
+
+    // Mercado: abre a lista das lojas do gestor
+    var botaoMercado = topo.querySelector("#botao_mercado");
+    var lista = topo.querySelector("#lista_mercados");
+    botaoMercado.onclick = function (evento) {
+        evento.stopPropagation();
+        if (lista.hidden) {
+            abrirListaMercados(lista, botaoMercado);
+        } else {
+            fecharListaMercados();
+        }
+    };
+    document.addEventListener("click", function (evento) {
+        if (!lista.contains(evento.target)) {
+            fecharListaMercados();
+        }
+    });
+    document.addEventListener("keydown", function (evento) {
+        if (evento.key == "Escape") {
+            fecharListaMercados();
+        }
+    });
+
+    // Semana: abre o calendário; o dia escolhido vira a semana (segunda a domingo) daquele dia
+    var botaoSemana = topo.querySelector("#botao_semana");
+    var campoData = topo.querySelector("#data_semana");
+    campoData.max = dataTexto(new Date());
+    botaoSemana.onclick = function () {
+        campoData.value = semanaMostrada();
+        if (campoData.showPicker) {
+            campoData.showPicker();
+        } else {
+            campoData.focus();
+            campoData.click();
+        }
+    };
+    campoData.onchange = function () {
+        if (campoData.value) {
+            escolherSemana(segundaDaSemana(campoData.value));
+        }
+    };
+
+    return topo;
+}
+
+// Lista as lojas em que o usuário é gestor e deixa trocar de mercado
+function abrirListaMercados(lista, botao) {
+    lista.innerHTML = '<p class="lista-aviso">Carregando...</p>';
+    lista.hidden = false;
+    botao.setAttribute("aria-expanded", "true");
+
+    fetch("/usuarios/" + sessionStorage.ID_USUARIO + "/lojas")
+        .then(function (resposta) {
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar os mercados.");
+            }
+            return resposta.json();
+        })
+        .then(function (lojas) {
+            // Só os mercados de que o usuário é gestor (e o que está aberto agora)
+            var doGestor = lojas.filter(function (loja) {
+                return loja.administrador == 1 || loja.fkSupermercado == mercadoDaSessao();
+            });
+
+            var html = '<p class="lista-titulo">Mudar mercado</p>';
+            doGestor.forEach(function (loja) {
+                var atual = loja.fkSupermercado == mercadoDaSessao();
+                html += '<button type="button" class="item-mercado' + (atual ? ' atual' : '') + '" data-id="' + loja.fkSupermercado + '"' +
+                    ' data-nome="' + escapar(loja.mercado).replace(/"/g, '&quot;') + '" data-adm="' + loja.administrador + '">' +
+                    '<i class="fa-solid fa-store"></i>' + escapar(loja.mercado) +
+                    (atual ? '<i class="fa-solid fa-check marca"></i>' : '') + '</button>';
+            });
+            if (doGestor.length <= 1) {
+                html += '<p class="lista-aviso">Você não é gestor de outros mercados.</p>';
+            }
+            lista.innerHTML = html;
+
+            lista.querySelectorAll(".item-mercado").forEach(function (item) {
+                item.onclick = function () {
+                    trocarMercado(item.dataset.id, item.dataset.nome, item.dataset.adm);
+                };
+            });
+        })
+        .catch(function (erro) {
+            lista.innerHTML = '<p class="lista-aviso">' + escapar(erro.message) + '</p>';
+        });
+}
+
+function fecharListaMercados() {
+    var lista = document.getElementById("lista_mercados");
+    if (lista && !lista.hidden) {
+        lista.hidden = true;
+        document.getElementById("botao_mercado").setAttribute("aria-expanded", "false");
+    }
+}
+
+// Guarda o novo mercado na sessão e abre a visão geral dele (mantendo a semana)
+function trocarMercado(idSupermercado, nome, administrador) {
+    fecharListaMercados();
+    if (idSupermercado == mercadoDaSessao()) {
+        return;
+    }
+    sessionStorage.FK_SUPERMERCADO = idSupermercado;
+    sessionStorage.NOME_SUPERMERCADO = nome;
+    sessionStorage.ADMINISTRADOR = administrador;
+    // Os setores são de cada mercado: volta para a visão geral
+    window.location.href = linkDashboard("index.html");
+}
+
+// Troca a semana: atualiza a URL (sem recarregar) e busca os dados na hora
+function escolherSemana(segunda) {
+    var parametros = new URLSearchParams(window.location.search);
+    if (segunda == segundaDestaSemana()) {
+        parametros.delete("semana");   // semana atual = ao vivo
+    } else {
+        parametros.set("semana", segunda);
+    }
+    var texto = parametros.toString();
+    history.replaceState(null, "", window.location.pathname + (texto ? "?" + texto : ""));
+
+    document.getElementById("texto_semana").textContent = "Carregando...";
+    atualizarAgora();
+}
+
+// Cria um gráfico no canvas, apagando antes o que já estava desenhado nele.
+// Depois da primeira carga, desliga a animação para a atualização não piscar.
+function novoGrafico(idCanvas, configuracao) {
+    var canvas = document.getElementById(idCanvas);
+    var antigo = Chart.getChart(canvas);
+    if (antigo) {
+        antigo.destroy();
+        configuracao.options = configuracao.options || {};
+        configuracao.options.animation = false;
+    }
+    return new Chart(canvas, configuracao);
+}
+
+// GET /dashboard/:idSupermercado?semana=... -> JSON com a dashboard inteira
+// Sem ?semana na URL, pede a semana em andamento, que recebe as leituras do Arduino.
+function buscarDashboardUmaVez() {
+    var url = "/dashboard/" + mercadoDaSessao() + "?semana=" + semanaMostrada();
 
     return fetch(url).then(function (resposta) {
         if (!resposta.ok) {
@@ -161,7 +429,7 @@ function desenharBarras(dados, idAtual) {
     var valores = setores.map(function (setor) { return setor.fatiaParadas.atual; });
     var maiorValor = Math.max.apply(null, valores.concat([0]));
 
-    new Chart(document.getElementById("grafico_setores"), {
+    novoGrafico("grafico_setores", {
         type: "bar",
         plugins: [ChartDataLabels],
         data: {
@@ -260,7 +528,7 @@ function desenharMapa(mapa) {
         }
     }
 
-    new Chart(document.getElementById("grafico_mapa"), {
+    novoGrafico("grafico_mapa", {
         type: "matrix",
         plugins: [ChartDataLabels],
         data: {
@@ -339,7 +607,7 @@ function desenharLinha(setor, semanasGrafico) {
     var minimoY = Math.max(0, Math.floor((Math.min.apply(null, todos) - 3) / 5) * 5);
     var maximoY = Math.ceil((Math.max.apply(null, todos) + 3) / 5) * 5;
 
-    new Chart(document.getElementById("grafico_linha"), {
+    novoGrafico("grafico_linha", {
         type: "line",
         plugins: [ChartDataLabels],
         data: {

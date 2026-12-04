@@ -124,6 +124,144 @@ header {
     white-space: nowrap;
 }
 
+/* Topo: botão de mercado, botão de semana e hora da atualização (montados pelo dashboardParticipacao.js) */
+.controles-topo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.controle-menu {
+    position: relative;
+}
+
+.botao-topo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: white;
+    color: #222222;
+    border: 1px solid #E1E0D9;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.botao-topo:hover,
+.botao-topo[aria-expanded="true"] {
+    border-color: #071957;
+}
+
+.botao-topo:focus-visible {
+    outline: 2px solid #071957;
+    outline-offset: 2px;
+}
+
+.botao-topo > i:first-child {
+    color: #071957;
+}
+
+.botao-topo .seta {
+    font-size: 11px;
+    color: #52514E;
+}
+
+/* O calendário nativo abre a partir deste campo, que fica invisível embaixo do botão */
+.data-escondida {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0;
+    opacity: 0;
+    border: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
+.lista-mercados {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    min-width: 240px;
+    background-color: white;
+    border: 1px solid #E1E0D9;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(7, 25, 87, 0.12);
+    padding: 6px;
+}
+
+.lista-mercados[hidden] {
+    display: none;
+}
+
+.lista-titulo {
+    color: #52514E;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 6px 10px 4px;
+}
+
+.lista-aviso {
+    color: #52514E;
+    font-size: 13px;
+    margin: 6px 10px;
+}
+
+.item-mercado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px;
+    font: inherit;
+    font-size: 14px;
+    color: #222222;
+    text-align: left;
+    cursor: pointer;
+}
+
+.item-mercado:hover {
+    background-color: #F1F0EC;
+}
+
+.item-mercado.atual {
+    font-weight: 600;
+    color: #071957;
+}
+
+.item-mercado .marca {
+    margin-left: auto;
+    color: #0CA30C;
+}
+
+.status-atualizacao {
+    color: #52514E;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.bolinha-ao-vivo {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #0CA30C;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
 /* ---------- Linhas e cartões ---------- */
 .linha {
     display: flex;

@@ -1,5 +1,7 @@
-<<<<<<< HEAD
-CREATE DATABASE IF NOT EXISTS infoconnect;
+DROP DATABASE IF EXISTS infoconnect;
+
+
+CREATE DATABASE infoconnect;
 
 
 USE infoconnect;
@@ -38,6 +40,15 @@ CREATE TABLE sensor (idSensor INT PRIMARY KEY AUTO_INCREMENT, tipoSensor VARCHAR
 CREATE TABLE registro (idRegistro BIGINT PRIMARY KEY AUTO_INCREMENT, dataHora DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3), distanciaCm DECIMAL(6,2), fkSensor INT, CONSTRAINT fk_registro_sensor FOREIGN KEY (fkSensor) REFERENCES sensor(idSensor));
 
 
+CREATE INDEX ix_registro_sensor_data ON registro (fkSensor, dataHora, distanciaCm);
+
+
+CREATE VIEW vw_sensor_local AS SELECT sensor.idSensor, sensor.status, setor.idSetor, setor.nomeSetor, setor.fkSupermercado FROM sensor JOIN setor ON setor.idSetor = sensor.fkSetor;
+
+
+CREATE VIEW vw_passagem AS WITH perto AS (SELECT fkSensor, dataHora, CASE WHEN TIMESTAMPDIFF(MICROSECOND, LAG(dataHora) OVER (PARTITION BY fkSensor ORDER BY dataHora), dataHora) <= 2000000 THEN 0 ELSE 1 END AS novaPassagem FROM registro WHERE distanciaCm < 90), numeradas AS (SELECT fkSensor, dataHora, SUM(novaPassagem) OVER (PARTITION BY fkSensor ORDER BY dataHora) AS nPassagem FROM perto), passagens AS (SELECT fkSensor, MIN(dataHora) AS inicio, TIMESTAMPDIFF(SECOND, MIN(dataHora), MAX(dataHora)) + 1 AS segundos FROM numeradas GROUP BY fkSensor, nPassagem) SELECT passagens.inicio, passagens.segundos, passagens.segundos >= 3 AS parou, vw_sensor_local.idSetor, vw_sensor_local.fkSupermercado FROM passagens JOIN vw_sensor_local ON vw_sensor_local.idSensor = passagens.fkSensor;
+
+
 INSERT INTO gestor (nome, cpf, email, telefoneContato) VALUES ('Ana Souza', '12345678901', 'ana@example.com', '11988880001'), ('Pedro Lima', '23456789012', 'pedro@example.com', '11988880002');
 
 
@@ -60,6 +71,3 @@ INSERT INTO sensor (tipoSensor, status, fkSetor) VALUES ('HC-SR04', 'Ativo', 1),
 
 
 INSERT INTO registro (dataHora, distanciaCm, fkSensor) VALUES ('2026-11-30 10:00:00.125', 145.30, 1), ('2026-11-30 10:00:01.125', 62.80, 1), ('2026-11-30 10:01:00.250', 118.40, 2), ('2026-11-30 10:01:01.250', 75.20, 2), ('2026-11-30 10:02:00.375', 132.10, 3), ('2026-11-30 10:02:01.375', 48.60, 3), ('2026-11-30 10:03:00.500', 106.70, 4), ('2026-11-30 10:03:01.500', 83.90, 4);
-=======
--- O arquivo está sendo revisado
->>>>>>> be30845bb3e30f96a4f9328af20a485aa6bc4218

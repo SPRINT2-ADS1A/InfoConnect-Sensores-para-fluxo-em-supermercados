@@ -5,6 +5,25 @@
 var dashboardModel = require("../models/dashboardModel");
 var regras = require("./regrasDashboard");
 
+// ---------- Memória das semanas anteriores ----------
+// A dashboard ao vivo pede os dados a cada poucos segundos. As 7 semanas anteriores
+// (usadas para calcular o normal) são a parte mais pesada e quase nunca mudam,
+// então ficam guardadas por alguns minutos. A semana mostrada é sempre lida do banco.
+var TEMPO_MEMORIA = 5 * 60 * 1000;   // 5 minutos
+var memoriaSemanas = {};             // "1|2026-10-12|2026-11-30" -> { quando, linhas }
+
+function semanasAnteriores(idSupermercado, inicio, fim) {
+    var chave = idSupermercado + "|" + inicio + "|" + fim;
+    var guardado = memoriaSemanas[chave];
+    if (guardado && Date.now() - guardado.quando < TEMPO_MEMORIA) {
+        return Promise.resolve(guardado.linhas);
+    }
+    return dashboardModel.buscarSemanas(idSupermercado, inicio, fim).then(function (linhas) {
+        memoriaSemanas[chave] = { quando: Date.now(), linhas: linhas };
+        return linhas;
+    });
+}
+
 // GET /dashboard/:idSupermercado?semana=AAAA-MM-DD
 // Sem ?semana, mostra a última semana completa.
 function buscarDashboard(req, res) {
@@ -27,11 +46,15 @@ function buscarDashboard(req, res) {
     var inicio = regras.somarDias(semanaAtual, -49);
     var fim = regras.somarDias(semanaAtual, 7);
 
-    // As cinco consultas rodam ao mesmo tempo; o then só roda quando todas terminam.
+    // As consultas rodam ao mesmo tempo; o then só roda quando todas terminam.
+    // As semanas anteriores vêm da memória (quase não mudam); só a semana mostrada é lida de novo.
     Promise.all([
         dashboardModel.buscarMercado(idSupermercado),
         dashboardModel.listarSetores(idSupermercado),
-        dashboardModel.buscarSemanas(idSupermercado, inicio, fim),
+        Promise.all([
+            semanasAnteriores(idSupermercado, inicio, semanaAtual),
+            dashboardModel.buscarSemanas(idSupermercado, semanaAtual, fim)
+        ]).then(function (partes) { return partes[0].concat(partes[1]); }),
         dashboardModel.buscarDiaHora(idSupermercado, semanaAtual, fim),   // só a semana atual
         dashboardModel.buscarSensores(idSupermercado, semanaAtual, fim)   // só a semana atual
     ])
