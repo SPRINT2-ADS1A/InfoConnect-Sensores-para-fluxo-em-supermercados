@@ -1,15 +1,17 @@
-[hidden] { display: none !important; }
-.barra-perfil, .equipe { width: min(1100px, 92%); margin: 1.5rem auto; }
-.barra-perfil { display: flex; flex-wrap: wrap; gap: .6rem; }
-.barra-perfil button, .equipe button { background: #385423; color: white; border: 0; border-radius: 5px; padding: .65rem 1rem; cursor: pointer; }
-.equipe h2, .equipe h3 { margin: 1rem 0; }
-.equipe input, .equipe select { box-sizing: border-box; width: 100%; min-width: 0; padding: .65rem; border: 1px solid #829173; border-radius: 4px; background: white; color: #22311a; }
-.equipe label { display: grid; gap: .35rem; }
-.equipe form { display: grid; gap: .8rem; align-items: end; margin: .8rem 0; }
-#form_funcionario { grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); }
-.linha-conta { grid-template-columns: 1fr 1.4fr 7rem auto; }
-#mensagem_equipe { min-height: 1.5em; margin-top: 1rem; }
-@media (max-width: 640px) { .linha-conta { grid-template-columns: 1fr; padding-bottom: 1rem; border-bottom: 1px solid #ccc; } }
-
-.equipe button.excluir { background: #953c37; }
-@media (min-width: 641px) { .linha-conta { grid-template-columns: 1fr 1.4fr 7rem auto auto; } }
+[hidden] { display:none!important; }
+.equipe { box-sizing:border-box; width:100%; margin:20px 0; padding:24px; }
+.equipe h2,.equipe h3 { margin:0 0 18px; color:#485C11; }
+.equipe h3 { margin-top:30px; }
+.equipe input { box-sizing:border-box; width:100%; min-width:0; padding:11px 12px; border:1px solid #d5ded0; border-radius:8px; background:white; color:#263121; font:inherit; }
+.equipe label { display:grid; gap:6px; font-size:14px; font-weight:600; }
+.equipe form { display:grid; gap:12px; align-items:end; margin:12px 0; }
+#form_funcionario { grid-template-columns:1fr 1.2fr 1fr auto; }
+.linha-conta { grid-template-columns:1fr 1.4fr auto auto; padding:12px 0; border-bottom:1px solid #e4e8df; }
+.equipe button { border:1px solid #387D2D; border-radius:8px; padding:11px 16px; color:white; background:#387D2D; font:inherit; cursor:pointer; }
+.equipe button:hover { background:#2b6623; }
+.equipe button.excluir { color:#953c37; border-color:#dfc7c5; background:white; }
+.equipe button.excluir:hover { background:#fbeeed; }
+.equipe button:disabled { opacity:.5; cursor:not-allowed; }
+#mensagem_equipe { min-height:1.5em; color:#485C11; }
+@media(max-width:800px){#form_funcionario,.linha-conta { grid-template-columns:1fr 1fr; }}
+@media(max-width:480px){#form_funcionario,.linha-conta {grid-template-columns:1fr;} .equipe{padding:16px;}}

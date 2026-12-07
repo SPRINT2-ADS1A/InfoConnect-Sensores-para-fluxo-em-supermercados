@@ -1,19 +1,13 @@
 function destinoDashboard() {
-    var mercado = sessionStorage.FK_SUPERMERCADO;
-    var administrador = sessionStorage.ADMINISTRADOR;
-    if (!sessionStorage.ID_USUARIO || !sessionStorage.EMAIL_USUARIO ||
-        (mercado != "1" && mercado != "2") ||
-        (administrador != "0" && administrador != "1")) {
-        return "/login.html";
+    if (sessionStorage.ID_USUARIO && sessionStorage.FK_SUPERMERCADO) {
+        return "/dashboard-participacao/index.html";
     }
-    var pastaPerfil = administrador == "1" ? "dashboardgerente" : "dashboardcliente";
-    return "/pastaDashboard/dashboardMercado" + mercado + "/" + pastaPerfil + "/index.html";
+    return "/login.html";
 }
 
 function validarSessao() {
-    var destino = destinoDashboard();
-    if (window.location.pathname != destino) {
-        window.location.replace(destino);
+    if (!sessionStorage.ID_USUARIO || !sessionStorage.FK_SUPERMERCADO) {
+        window.location = "/login.html";
         return false;
     }
     return true;
@@ -21,5 +15,5 @@ function validarSessao() {
 
 function limparSessao() {
     sessionStorage.clear();
-    window.location.replace("/login.html");
+    window.location = "/login.html";
 }

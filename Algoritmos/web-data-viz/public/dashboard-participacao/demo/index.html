@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="../../css/style-dashboard-participacao.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Mostra os valores escritos dentro dos gráficos -->
+    
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2"></script>
 </head>
@@ -41,7 +41,7 @@
             <p class="periodo">Mercado Aurora · 19 a 25 de outubro de 2026</p>
         </div>
 
-        <!-- Totais da loja (sem nota: mudam com a época) e setores que mudaram de participação -->
+        
         <div class="linha">
             <div class="cartao kpi">
                 <h3>Passaram na semana</h3>
@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        <!-- O que fazer: uma ação para cada setor fora do normal, mais os horários -->
+        
         <div class="cartao" style="margin-bottom: 20px;">
             <h2 style="margin-bottom: 16px;">O que fazer</h2>
                 <div class="acao">
@@ -97,7 +97,7 @@
                 </div>
         </div>
 
-        <!-- Calendário de eventos: semanas que ficam fora da comparação -->
+        
         <div class="cartao" style="margin-bottom: 16px;">
             <h2>Calendário de eventos</h2>
             <p class="sub">Semanas especiais: os dados delas não são guardados e elas ficam fora da comparação.</p>
@@ -121,9 +121,6 @@
     </footer>
 
     <script>
-        // Os valores abaixo são fixos (dados de demonstração). No sistema real, viriam da API.
-
-        // ---------- Participação de cada setor nas paradas (barras deitadas) ----------
         var nomesSetores = ["Bebidas", "Hortifruti", "Laticínios", "Higiene", "Limpeza"];
         var idsSetores = ["bebidas", "hortifruti", "laticinios", "higiene", "limpeza"];
         var participacao = [33, 25, 16, 15, 11];    // em % das paradas da loja
@@ -190,7 +187,6 @@
                         }
                     }
                 },
-                // clicar numa barra abre a página do setor
                 onClick: function(evento, elementos) {
                     if (elementos.length > 0) {
                         window.location.href = "setor-" + idsSetores[elementos[0].index] + ".html";
@@ -201,11 +197,8 @@
                 }
             }
         });
-
-        // ---------- Mapa de calor: passagens por dia e hora (plugin chartjs-chart-matrix) ----------
         var dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
         var horas = ["8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h"];
-        // passagens de cada dia, das 8h às 21h
         var seg = [24, 41, 57, 74, 63, 48, 42, 48, 60, 72, 94, 90, 63, 34];
         var ter = [26, 42, 54, 77, 69, 54, 40, 48, 56, 73, 106, 90, 70, 34];
         var qua = [27, 48, 72, 85, 73, 57, 46, 57, 69, 93, 112, 109, 75, 38];
@@ -215,8 +208,6 @@
         var dom = [46, 90, 140, 136, 105, 75, 67, 82, 90, 98, 82, 58, 32, 22];
         var passagens = [seg, ter, qua, qui, sex, sab, dom];
         var tons = ["#CDE2FB", "#9EC5F4", "#6DA7EC", "#3987E5", "#256ABF", "#184F95", "#0D366B"];
-
-        // monta um quadradinho para cada dia e hora, e guarda o maior valor
         var quadrados = [];
         var maior = 0;
         for (var d = 0; d < dias.length; d++) {
@@ -227,8 +218,6 @@
                 }
             }
         }
-
-        // picos: o maior valor do fim de semana e o maior dos dias úteis
         var picoFimDeSemana = Math.max.apply(null, sab.concat(dom));
         var picoDiaUtil = Math.max.apply(null, seg.concat(ter, qua, qui, sex));
 
@@ -268,7 +257,6 @@
                             }
                         }
                     },
-                    // escreve o número só nos dois picos
                     datalabels: {
                         color: "white",
                         font: { weight: "bold" },

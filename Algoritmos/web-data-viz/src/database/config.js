@@ -1,25 +1,19 @@
 var mysql = require("mysql2");
-
 var mySqlConfig = {
     host: process.env.DB_HOST,
     database: process.env.DB_DATABASE,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT,
-    dateStrings: true, // Mantem dataHora no horario do MySQL.
-    // Banco na mesma máquina: pode receber a chave do MySQL 8 sem TLS.
-    allowPublicKeyRetrieval: process.env.DB_HOST == "localhost"
+    allowPublicKeyRetrieval: process.env.DB_HOST == "127.0.0.1" || process.env.DB_HOST == "localhost",
+    dateStrings: true,
+    timezone: "-03:00"
 };
 
-// Executa os SELECTs e INSERTs da aplicacao.
 function executar(instrucao, valores) {
     return new Promise(function (resolve, reject) {
         var conexao = mysql.createConnection(mySqlConfig);
-        // Sem isso, um erro de conexão derruba a API inteira.
-        conexao.on("error", function (erro) {
-            reject(erro);
-        });
-        conexao.query(instrucao, valores || [], function (erro, resultados) {
+        conexao.query(instrucao, valores, function (erro, resultados) {
             conexao.end();
             if (erro) {
                 reject(erro);
@@ -30,8 +24,7 @@ function executar(instrucao, valores) {
     });
 }
 
-// Mantida do projeto recebido para salvar os tres cadastros juntos.
-// Se algum INSERT falhar, os anteriores sao desfeitos.
+// Mantém todos os INSERTs do mesmo cadastro na mesma conexão.
 async function executarTransacao(operacao) {
     var conexao = mysql.createConnection(mySqlConfig).promise();
     try {

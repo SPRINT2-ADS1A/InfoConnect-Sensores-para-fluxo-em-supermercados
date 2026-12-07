@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Equipe · InfoConnect</title>
+    <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
+    <link rel="stylesheet" href="../css/equipe.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="../js/sessao.js"></script>
+</head>
+<body>
+    <header class="painel-header">
+        <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
+        <div class="painel-acoes">
+            <a class="acao-header" href="../index.html">Site institucional</a>
+            <a class="acao-header" href="../login.html" onclick="limparSessao(); return false;"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sair</a>
+        </div>
+    </header>
+    <main class="pagina equipe-pagina">
+        <a class="voltar-painel" id="voltar_painel" href="./index.html">← Voltar à visão geral</a>
+        <div class="topo"><div><h1>Equipe do supermercado</h1><p id="mercado_equipe"></p></div></div>
+        <p id="estado_equipe" role="status">Verificando acesso...</p>
+        <section class="cartao equipe" id="equipe_mercado" hidden>
+            <h2>Cadastrar funcionário</h2>
+            <form id="form_funcionario">
+                <label>Nome<input name="nome" required maxlength="100"></label>
+                <label>E-mail<input name="email" type="email" required maxlength="150"></label>
+                <label>Senha<input name="senha" type="password" required minlength="8" maxlength="72"></label>
+                <button type="submit">Cadastrar</button>
+            </form>
+            <p id="mensagem_equipe" role="status"></p>
+            <h3>Funcionários cadastrados</h3><div id="lista_funcionarios"></div>
+        </section>
+
+    </main>
+    <script src="../js/funcionarios.js"></script>
+</body>
+</html>

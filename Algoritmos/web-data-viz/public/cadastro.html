@@ -24,7 +24,7 @@
         </div>
 
         <form id="form_cadastro" novalidate onsubmit="cadastrar(); return false;">
-          <!-- Dados da tabela Supermercado. -->
+          
           <div class="secao_formulario">
             <h3 class="titulo_secao">Dados da Empresa (Supermercado)</h3>
 
@@ -46,7 +46,7 @@
             
 
           
-          <!-- Dados da tabela endereco. -->
+          
           <div class="secao_formulario">
             <h3 class="titulo_secao">Endereço do Supermercado</h3>
 
@@ -76,7 +76,7 @@
               </div>
             </div>
           </div>
-<!-- Dados da tabela cliente. -->
+
           <div class="secao_formulario">
             <h3 class="titulo_secao">Dados do gerente</h3>
 
@@ -128,8 +128,6 @@
     var numeroVar = input_numero.value.trim();
 
     var mensagem = "";
-
-    // Retira a pontuação antes de conferir a quantidade de números.
     var cnpjNumeros = cnpjVar.replace(/\D/g, "");
     var cpfNumeros = cpfVar.replace(/\D/g, "");
     var telefoneNumeros = telefoneVar.replace(/\D/g, "");

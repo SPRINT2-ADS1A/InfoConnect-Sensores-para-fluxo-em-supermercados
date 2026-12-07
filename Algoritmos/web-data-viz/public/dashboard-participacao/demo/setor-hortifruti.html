@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="../../css/style-dashboard-participacao.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Mostra os valores escritos dentro dos gráficos -->
+    
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 </head>
 <body>
@@ -41,7 +41,7 @@
             <p class="periodo">Mercado Aurora · 19 a 25 de outubro de 2026</p>
         </div>
 
-        <!-- Fatia do setor no movimento e nas paradas da loja, e quem passou sem parar -->
+        
         <div class="linha">
             <div class="cartao kpi">
                 <h3>Fatia no movimento da loja</h3>
@@ -75,7 +75,7 @@
             </div>
         </div>
 
-        <!-- O que fazer neste setor -->
+        
         <div class="cartao" style="margin-bottom: 16px;">
             <h2 style="margin-bottom: 16px;">O que fazer neste setor</h2>
                 <div class="acao">
@@ -99,9 +99,6 @@
     </footer>
 
     <script>
-        // Os valores abaixo são fixos (dados de demonstração). No sistema real, viriam da API.
-
-        // ---------- Participação de cada setor nas paradas (barras deitadas) ----------
         var nomesSetores = ["Bebidas", "Hortifruti", "Laticínios", "Higiene", "Limpeza"];
         var idsSetores = ["bebidas", "hortifruti", "laticinios", "higiene", "limpeza"];
         var participacao = [33, 25, 16, 15, 11];    // em % das paradas da loja
@@ -168,7 +165,6 @@
                         }
                     }
                 },
-                // clicar numa barra abre a página do setor
                 onClick: function(evento, elementos) {
                     if (elementos.length > 0) {
                         window.location.href = "setor-" + idsSetores[elementos[0].index] + ".html";
@@ -179,8 +175,6 @@
                 }
             }
         });
-
-        // ---------- A participação mudou? (linha com a faixa normal em cinza) ----------
         var semanas = ["21/09", "28/09", "05/10", "12/10", "19/10"];
         var participacaoSemanas = [24, 25, 25, 25, 25];   // % das paradas da loja em cada semana
         var normalMinimo = 24;
@@ -193,14 +187,12 @@
                 labels: semanas,
                 datasets: [
                     {
-                        // linha de baixo da faixa normal (invisível)
                         data: [normalMinimo, normalMinimo, normalMinimo, normalMinimo, normalMinimo],
                         borderWidth: 0,
                         pointRadius: 0,
                         order: 2
                     },
                     {
-                        // linha de cima da faixa normal: pinta até a de baixo
                         data: [normalMaximo, normalMaximo, normalMaximo, normalMaximo, normalMaximo],
                         borderWidth: 0,
                         pointRadius: 0,
@@ -217,7 +209,6 @@
                         pointRadius: 6,
                         pointBorderColor: "white",
                         pointBorderWidth: 2,
-                        // o ponto da semana atual fica verde (subiu), vermelho (caiu) ou azul (normal)
                         pointBackgroundColor: ["#2A78D6", "#2A78D6", "#2A78D6", "#2A78D6", "#2A78D6"]
                     }
                 ]
@@ -233,7 +224,6 @@
                             label: function(contexto) { return contexto.raw + "% das paradas da loja"; }
                         }
                     },
-                    // escreve o valor só na semana atual
                     datalabels: {
                         display: function(contexto) {
                             return contexto.datasetIndex == 2 && contexto.dataIndex == semanas.length - 1;

@@ -1,36 +1,44 @@
-// src/models/usuarioModel.js
-// A controller recebe req e res. O model executa o SQL e devolve o resultado.
-
 var database = require("../database/config");
-
 function autenticar(email, senha) {
     var instrucaoSql = `
         SELECT
             usuario.idUsuario AS id,
             usuario.nome,
             usuario.email,
-            usuario.cargo,
-            usuario.administrador,
-            usuario.fkSupermercado,
-            supermercado.nomeFantasia AS mercado
+            supermercado.idSupermercado AS fkSupermercado,
+            supermercado.nomeFantasia AS mercado,
+            acesso.administrador
         FROM usuario
+        JOIN acesso
+            ON acesso.fkUsuario = usuario.idUsuario
         JOIN supermercado
-            ON usuario.fkSupermercado = supermercado.idSupermercado
-        WHERE usuario.email = ? AND usuario.senha = ?;
+            ON supermercado.idSupermercado = acesso.fkSupermercado
+        
+        WHERE usuario.email = ? AND BINARY usuario.senha = ?
+        ORDER BY supermercado.idSupermercado;
     `;
 
-    return database.executar(instrucaoSql, [email, senha])
-        .then(function (resultadoAutenticar) {
-            if (resultadoAutenticar.length == 1) {
-                return resultadoAutenticar[0];
-            }
-
-            return null;
-        });
+    return database.executar(instrucaoSql, [email, senha]);
+}
+function listarLojas(idUsuario) {
+    var instrucaoSql = `
+        SELECT
+            supermercado.idSupermercado AS fkSupermercado,
+            supermercado.nomeFantasia AS mercado,
+            acesso.administrador
+        FROM usuario
+        JOIN acesso
+            ON acesso.fkUsuario = usuario.idUsuario
+        JOIN supermercado
+            ON supermercado.idSupermercado = acesso.fkSupermercado
+        
+        WHERE usuario.idUsuario = ?
+        ORDER BY supermercado.nomeFantasia;
+    `;
+    return database.executar(instrucaoSql, [idUsuario]);
 }
 
 function cadastrar(dadosCadastro, contaGerente) {
-    // Se algum INSERT falhar, a transação desfaz os anteriores.
     return database.executarTransacao(function (conexao) {
         var idGestor;
         var idSupermercado;
@@ -46,13 +54,17 @@ function cadastrar(dadosCadastro, contaGerente) {
         `;
 
         var sqlSupermercado = `
-            INSERT INTO supermercado (idSupermercado, nomeFantasia, cnpj, fkGestor, fkEndereco)
-            VALUES (?, ?, ?, ?, ?);
+            INSERT INTO supermercado (nomeFantasia, cnpj, fkGestor, fkEndereco)
+            VALUES (?, ?, ?, ?);
+        `;
+        var sqlUsuario = `
+            INSERT INTO usuario (nome, email, senha)
+            VALUES (?, ?, ?);
         `;
 
-        var sqlUsuario = `
-            INSERT INTO usuario (nome, email, senha, cargo, administrador, fkSupermercado)
-            VALUES (?, ?, ?, 'Gerente', 1, ?);
+        var sqlAcesso = `
+            INSERT INTO acesso (fkUsuario, fkSupermercado, administrador)
+            VALUES (?, ?, 1);
         `;
 
         return conexao.execute(sqlGestor, [
@@ -76,17 +88,7 @@ function cadastrar(dadosCadastro, contaGerente) {
             var idEndereco = resultadoEndereco[0].insertId;
 
             var valores = [dadosCadastro.nomeFantasia, dadosCadastro.cnpj, idGestor, idEndereco];
-            return conexao.execute(sqlSupermercado, [1, ...valores]).catch(function (erro) {
-                if (erro.code != "ER_DUP_ENTRY" || !/PRIMARY/i.test(erro.sqlMessage)) throw erro;
-                return conexao.execute(sqlSupermercado, [2, ...valores]).catch(function (segundoErro) {
-                    if (segundoErro.code == "ER_DUP_ENTRY" && /PRIMARY/i.test(segundoErro.sqlMessage)) {
-                        var limite = new Error("Os dois supermercados já estão cadastrados.");
-                        limite.status = 409;
-                        throw limite;
-                    }
-                    throw segundoErro;
-                });
-            });
+            return conexao.execute(sqlSupermercado, valores);
         })
         .then(function (resultadoSupermercado) {
             idSupermercado = resultadoSupermercado[0].insertId;
@@ -94,30 +96,108 @@ function cadastrar(dadosCadastro, contaGerente) {
             return conexao.execute(sqlUsuario, [
                 contaGerente.nome,
                 contaGerente.email,
-                contaGerente.senha,
-                idSupermercado
+                contaGerente.senha
             ]);
+        })
+        .then(function (resultadoUsuario) {
+            return conexao.execute(sqlAcesso, [resultadoUsuario[0].insertId, idSupermercado]);
         })
         .then(function () {
             return { fkSupermercado: idSupermercado };
         });
     });
 }
-
 function listar(mercado) {
-    return database.executar("SELECT idUsuario, nome, email FROM usuario WHERE fkSupermercado = ? AND administrador = 0 ORDER BY nome", [mercado]);
+    var instrucaoSql = `
+        SELECT usuario.idUsuario, usuario.nome, usuario.email,
+               (SELECT COUNT(*) FROM acesso outros WHERE outros.fkUsuario = usuario.idUsuario) AS quantidadeLojas
+        FROM acesso
+        JOIN usuario
+            ON usuario.idUsuario = acesso.fkUsuario
+        JOIN supermercado
+            ON supermercado.idSupermercado = acesso.fkSupermercado
+        
+        WHERE acesso.fkSupermercado = ?
+          AND acesso.administrador = 0
+        ORDER BY usuario.nome;
+    `;
+    return database.executar(instrucaoSql, [mercado]);
 }
-
 function criarFuncionario(mercado, conta) {
-    return database.executar("INSERT INTO usuario (nome, email, senha, cargo, administrador, fkSupermercado) VALUES (?, ?, ?, 'Funcionario', 0, ?)", [conta.nome, conta.email, conta.senha, mercado]);
+    return database.executarTransacao(function (conexao) {
+        return conexao.execute(
+            "INSERT INTO usuario (nome, email, senha) VALUES (?, ?, ?)",
+            [conta.nome, conta.email, conta.senha]
+        )
+        .then(function (resultado) {
+            var idUsuario = resultado[0].insertId;
+            return conexao.execute(
+                "INSERT INTO acesso (fkUsuario, fkSupermercado) VALUES (?, ?)",
+                [idUsuario, mercado]
+            ).then(function () {
+                return { insertId: idUsuario };
+            });
+        });
+    });
 }
-
 function editar(id, mercado, nome, email) {
-    return database.executar("UPDATE usuario SET nome = ?, email = ? WHERE idUsuario = ? AND fkSupermercado = ? AND administrador = 0", [nome, email, id, mercado]);
+    var instrucaoSql = `
+        UPDATE usuario
+        JOIN acesso
+            ON acesso.fkUsuario = usuario.idUsuario
+        JOIN supermercado
+            ON supermercado.idSupermercado = acesso.fkSupermercado
+        
+        SET usuario.nome = ?, usuario.email = ?
+        WHERE usuario.idUsuario = ?
+          AND acesso.fkSupermercado = ?
+          AND acesso.administrador = 0
+          AND NOT EXISTS (SELECT 1 FROM acesso outros WHERE outros.fkUsuario = usuario.idUsuario AND outros.fkSupermercado <> acesso.fkSupermercado);
+    `;
+    return database.executar(instrucaoSql, [nome, email, id, mercado]);
 }
-
 function excluir(id, mercado) {
-    return database.executar("DELETE FROM usuario WHERE idUsuario = ? AND fkSupermercado = ? AND administrador = 0", [id, mercado]);
+    return database.executarTransacao(function (conexao) {
+        var sqlTirarAcesso = `
+            DELETE acesso
+            FROM acesso
+            JOIN usuario
+                ON usuario.idUsuario = acesso.fkUsuario
+            JOIN supermercado
+                ON supermercado.idSupermercado = acesso.fkSupermercado
+            
+            WHERE acesso.fkUsuario = ?
+              AND acesso.fkSupermercado = ?
+              AND acesso.administrador = 0;
+        `;
+
+        var sqlApagarSemLoja = `
+            DELETE FROM usuario
+            WHERE idUsuario = ?
+              AND NOT EXISTS (SELECT 1 FROM acesso WHERE acesso.fkUsuario = usuario.idUsuario);
+        `;
+
+        var resultadoAcesso;
+        return conexao.execute(sqlTirarAcesso, [id, mercado])
+            .then(function (resultado) {
+                resultadoAcesso = resultado[0];
+                if (!resultadoAcesso.affectedRows) {
+                    return null;
+                }
+                return conexao.execute(sqlApagarSemLoja, [id]);
+            })
+            .then(function () {
+                return resultadoAcesso;
+            });
+    });
 }
 
-module.exports = { autenticar, cadastrar, listar, criarFuncionario, editar, excluir };
+function buscarAcesso(idUsuario, idSupermercado) {
+    var instrucaoSql = `
+        SELECT administrador FROM acesso
+        WHERE fkUsuario = ? AND fkSupermercado = ?;
+    `;
+    return database.executar(instrucaoSql, [idUsuario, idSupermercado]);
+}
+
+module.exports = { buscarAcesso, autenticar, listarLojas, cadastrar, listar, criarFuncionario, editar, excluir };

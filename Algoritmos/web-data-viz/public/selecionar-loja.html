@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selecionar supermercado · InfoConnect</title>
+    <link rel="stylesheet" href="./css/style-selecao.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="./js/sessao.js"></script>
+</head>
+<body>
+    <header><a href="./index.html"><img src="./img/logoCompleta.png" alt="InfoConnect"></a><button class="sair" onclick="limparSessao()"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sair</button></header>
+    <main>
+        <a class="voltar" id="voltar" href="./dashboard-participacao/index.html" hidden>← Voltar à visão geral</a>
+        <section class="introducao">
+            <p class="sobretitulo">ÁREA DO CLIENTE / UNIDADES</p>
+            <h1>Selecione seu supermercado.</h1>
+            <p id="saudacao">Escolha a unidade que deseja acompanhar.</p>
+        </section>
+        <div class="titulo-lista"><h2>Supermercados disponíveis</h2><span id="quantidade"></span></div>
+        <p id="mensagem" role="status">Carregando suas unidades...</p>
+        <div id="lojas" class="lojas"></div>
+        <footer>Você só visualiza os supermercados vinculados à sua conta.</footer>
+    </main>
+    <script>
+        var idUsuario = sessionStorage.ID_USUARIO;
+        var lojaAtual = sessionStorage.FK_SUPERMERCADO;
+        var semana = new URLSearchParams(location.search).get("semana");
+        var destino = "./dashboard-participacao/index.html" + (semana ? "?semana=" + encodeURIComponent(semana) : "");
+        document.getElementById("voltar").href = destino;
+        document.getElementById("voltar").hidden = !lojaAtual;
+        if (!idUsuario) location.replace("./login.html");
+        else {
+            document.getElementById("saudacao").textContent = "Olá, " + (sessionStorage.NOME_USUARIO || "") + ". Escolha a unidade que deseja acompanhar.";
+            fetch("/usuarios/" + encodeURIComponent(idUsuario) + "/lojas").then(function(resposta) {
+                if (resposta.status === 401 || resposta.status === 403) { sessionStorage.clear(); location.replace("./login.html"); return null; }
+                if (!resposta.ok) throw new Error("Não foi possível carregar suas unidades.");
+                return resposta.json();
+            }).then(function(lojas) {
+                if (!lojas) return;
+                document.getElementById("quantidade").textContent = lojas.length + (lojas.length === 1 ? " unidade" : " unidades");
+                document.getElementById("mensagem").textContent = lojas.length ? "" : "Nenhum supermercado vinculado à sua conta.";
+                lojas.forEach(function(loja) {
+                    var atual = String(loja.fkSupermercado) === lojaAtual;
+                    var botao = document.createElement("button");
+                    botao.type = "button";
+                    botao.className = "loja" + (atual ? " atual" : "");
+                    botao.innerHTML = '<span class="icone"><i class="fa-solid fa-store" aria-hidden="true"></i></span><span class="detalhes"><span class="perfil"></span><strong></strong><span class="descricao"></span></span><span class="seta" aria-hidden="true">→</span>';
+                    botao.querySelector("strong").textContent = loja.mercado;
+                    botao.querySelector(".perfil").textContent = Number(loja.administrador) === 1 ? "Gerente" : "Funcionário";
+                    botao.querySelector(".descricao").textContent = atual ? "Unidade atual" : "Acessar indicadores da unidade";
+                    botao.onclick = function() {
+                        sessionStorage.FK_SUPERMERCADO = loja.fkSupermercado;
+                        sessionStorage.NOME_SUPERMERCADO = loja.mercado;
+                        sessionStorage.ADMINISTRADOR = loja.administrador;
+                        location.href = destino;
+                    };
+                    document.getElementById("lojas").appendChild(botao);
+                });
+            }).catch(function(erro) { document.getElementById("mensagem").textContent = erro.message; });
+        }
+    </script>
+</body>
+</html>

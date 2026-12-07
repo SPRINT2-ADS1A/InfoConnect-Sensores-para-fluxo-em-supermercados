@@ -78,23 +78,24 @@
                 .then(function (resposta) {
                     if (resposta.ok) {
                         return resposta.json().then(function (usuario) {
-                            // A dashboard é a mesma para todos os mercados: ela busca na API
-                            // os dados do supermercado guardado na sessão.
                             if (!usuario.fkSupermercado) {
                                 div_mensagem2.innerHTML = "Usuário sem supermercado cadastrado.";
                                 return;
                             }
 
+                            sessionStorage.removeItem("FK_SUPERMERCADO");
+                            sessionStorage.removeItem("NOME_SUPERMERCADO");
+                            sessionStorage.removeItem("ADMINISTRADOR");
                             sessionStorage.ID_USUARIO = usuario.id;
                             sessionStorage.NOME_USUARIO = usuario.nome;
                             sessionStorage.EMAIL_USUARIO = usuario.email;
-                            sessionStorage.FK_SUPERMERCADO = usuario.fkSupermercado;
-                            sessionStorage.NOME_SUPERMERCADO = usuario.mercado;
-                            sessionStorage.ADMINISTRADOR = usuario.administrador;
 
-                            div_mensagem.innerHTML = "Login realizado com sucesso!";
-
-                            window.location.href = "./dashboard-participacao/index.html";
+                            var lojas = usuario.lojas;
+                            if (lojas.length == 1) {
+                                entrarNaLoja(lojas[0]);
+                                return;
+                            }
+                            window.location.href = "./selecionar-loja.html";
                         });
                     } else {
                         return resposta.text().then(function (mensagem) {
@@ -107,6 +108,14 @@
                 });
 
             return false;
+        }
+        function entrarNaLoja(loja) {
+            sessionStorage.FK_SUPERMERCADO = loja.fkSupermercado;
+            sessionStorage.NOME_SUPERMERCADO = loja.mercado;
+            sessionStorage.ADMINISTRADOR = loja.administrador;
+
+            div_mensagem.textContent = "Login realizado com sucesso!";
+            window.location.href = "./dashboard-participacao/index.html";
         }
     </script>
 </body>

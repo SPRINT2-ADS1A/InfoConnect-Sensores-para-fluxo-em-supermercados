@@ -3,36 +3,48 @@ var usuarioModel = require("../models/usuarioModel");
 function autenticar(req, res) {
     var email = req.body.emailServer;
     var senha = req.body.senhaServer;
-
-    if (email == undefined || email == "") {
+    if (typeof email != "string" || !email) {
         res.status(400).send("Informe o e-mail!");
-    } else if (senha == undefined || senha == "") {
+    } else if (typeof senha != "string" || !senha) {
         res.status(400).send("Informe a senha!");
     } else {
-        usuarioModel.autenticar(email, senha)
-            .then(function (usuario) {
-                if (usuario) {
-                    res.json({
-                        id: usuario.id,
-                        nome: usuario.nome,
-                        email: usuario.email,
-                        fkSupermercado: usuario.fkSupermercado,
-                        administrador: usuario.administrador,
-                        mercado: usuario.mercado
-                    });
-                } else {
-                    res.status(403).send("E-mail ou senha inválidos!");
-                }
-            })
-            .catch(function (erro) {
-                console.log("Erro ao realizar o login:", erro.code);
-                res.status(500).send("Erro ao realizar o login.");
-            });
+        usuarioModel.autenticar(email.trim().toLowerCase(), senha).then(function (resultado) {
+            if (resultado.length > 0) {
+                res.json({
+                    id: resultado[0].id,
+                    nome: resultado[0].nome,
+                    email: resultado[0].email,
+                    fkSupermercado: resultado[0].fkSupermercado,
+                    administrador: resultado[0].administrador,
+                    mercado: resultado[0].mercado,
+                    lojas: resultado
+                });
+            } else {
+                res.status(403).send("E-mail ou senha inválidos!");
+            }
+        }).catch(function (erro) {
+            console.log(erro);
+            res.status(500).send("Erro ao realizar o login.");
+        });
     }
 }
 
+function listarLojas(req, res) {
+    if (!(Number(req.params.idUsuario) > 0)) {
+        res.status(400).send("Usuário inválido.");
+        return;
+    }
+    usuarioModel.listarLojas(req.params.idUsuario)
+        .then(function (lojas) {
+            res.json(lojas);
+        })
+        .catch(function (erro) {
+            console.log("Erro ao listar as lojas:", erro.code);
+            res.status(500).send("Erro ao listar as lojas.");
+        });
+}
+
 function cadastrar(req, res) {
-    // Recebe os campos enviados pelo cadastro.html.
     var nomeFantasia = req.body.nomeFantasiaServer;
     var cnpj = req.body.cnpjServer;
     var nome = req.body.nomeServer;
@@ -46,20 +58,19 @@ function cadastrar(req, res) {
     var logradouro = req.body.logradouroServer;
     var numero = req.body.numeroServer;
 
-    if (!nomeFantasia || !cnpj || !nome || !cpf || !telefone || !email ||
-        !senha || !cep || !uf || !cidade || !logradouro || !numero) {
+    if (!nomeFantasia || !cnpj || !nome || !cpf || !telefone || !email || !senha || !cep || !uf || !cidade || !logradouro || !numero) {
         res.status(400).send("Preencha todos os campos!");
-    } else if (cnpj.length != 14) {
+    } else if (cnpj.length != 14 || isNaN(cnpj)) {
         res.status(400).send("O CNPJ precisa ter 14 números.");
-    } else if (cpf.length != 11) {
+    } else if (cpf.length != 11 || isNaN(cpf)) {
         res.status(400).send("O CPF precisa ter 11 números.");
-    } else if (telefone.length != 10 && telefone.length != 11) {
+    } else if (telefone.length < 10 || telefone.length > 11 || isNaN(telefone)) {
         res.status(400).send("Informe o telefone com DDD.");
-    } else if (cep.length != 8) {
+    } else if (cep.length != 8 || isNaN(cep)) {
         res.status(400).send("O CEP precisa ter 8 números.");
-    } else if (!/^[A-Z]{2}$/.test(uf)) {
-        res.status(400).send("Informe a UF com duas letras, como SP.");
-    } else if (senha.length < 8 || senha.length > 72) {
+    } else if (uf.length != 2 || !validarConta(nome, email)) {
+        res.status(400).send("Confira os campos do cadastro.");
+    } else if (!validarSenha(senha)) {
         res.status(400).send("A senha precisa ter entre 8 e 72 caracteres.");
     } else {
         var dadosCadastro = {
@@ -76,7 +87,7 @@ function cadastrar(req, res) {
 
         var contaGerente = {
             nome: nome,
-            email: email,
+            email: email.trim().toLowerCase(),
             senha: senha
         };
 
@@ -99,53 +110,108 @@ function cadastrar(req, res) {
     }
 }
 
-function texto(valor, maximo) {
-    return typeof valor === "string" && valor.trim() && valor.trim().length <= maximo;
-}
 
 function validarConta(nome, email) {
-    return texto(nome, 100) && texto(email, 150) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+    return typeof nome == "string" && typeof email == "string" && nome.length > 0 && nome.length <= 100 && email.length <= 150 && email.indexOf("@") >= 0 && email.indexOf(".") >= 0;
 }
 
 function validarSenha(senha) {
-    return typeof senha === "string" && senha.trim() && senha.length >= 8 && senha.length <= 72;
+    return typeof senha == "string" && senha.length >= 8 && senha.length <= 72;
 }
 
-function listar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
-    const id = req.query.fkSupermercado;
-    usuarioModel.listar(id).then(function (funcionarios) {
-        res.json({ funcionarios: funcionarios });
-    }).catch(next);
+function listar(req, res) {
+    var idUsuario = req.query.idUsuario;
+    var mercado = req.query.fkSupermercado;
+    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+        res.status(400).send("Informe o usuário e supermercado.");
+        return;
+    }
+    usuarioModel.buscarAcesso(idUsuario, mercado).then(function (resultado) {
+        if (resultado.length == 0 || resultado[0].administrador != 1) {
+            res.status(403).send("Acesso exclusivo do gerente.");
+        } else {
+            return usuarioModel.listar(mercado).then(function (funcionarios) {
+                res.json({ funcionarios: funcionarios });
+            });
+        }
+    }).catch(function (erro) { res.status(500).send("Erro ao listar funcionários."); });
 }
 
-function criar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
-    const { nome, email, senha } = req.body;
-    if (!validarConta(nome, email) || !validarSenha(senha)) return res.status(400).send("Confira os dados e a senha de 8 a 72 caracteres.");
-    usuarioModel.criarFuncionario(req.query.fkSupermercado, { nome: nome.trim(), email: email.trim(), senha })
-        .then(function (resultado) { res.status(201).json({ id: resultado.insertId }); }).catch(next);
+function criar(req, res) {
+    var idUsuario = req.query.idUsuario;
+    var mercado = req.query.fkSupermercado;
+    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+        res.status(400).send("Informe o usuário e supermercado.");
+        return;
+    }
+    var nome = req.body.nome;
+    var email = req.body.email;
+    var senha = req.body.senha;
+    if (!validarConta(nome, email) || !validarSenha(senha)) {
+        res.status(400).send("Confira os dados e a senha.");
+        return;
+    }
+    usuarioModel.buscarAcesso(idUsuario, mercado).then(function (resultado) {
+        if (resultado.length == 0 || resultado[0].administrador != 1) {
+            res.status(403).send("Acesso exclusivo do gerente.");
+        } else {
+            return usuarioModel.criarFuncionario(mercado, {nome: nome, email: email, senha: senha}).then(function (resultado) {
+                res.status(201).json({ id: resultado.insertId });
+            });
+        }
+    }).catch(function (erro) {
+        if (erro.code == "ER_DUP_ENTRY") res.status(409).send("E-mail já cadastrado.");
+        else res.status(500).send("Erro ao cadastrar funcionário.");
+    });
 }
 
-function editar(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
-    const { nome, email } = req.body;
-    if (!/^\d+$/.test(req.params.id) || !validarConta(nome, email)) return res.status(400).send("Confira os dados do funcionário.");
-    usuarioModel.editar(req.params.id, req.query.fkSupermercado, nome.trim(), email.trim())
-        .then(function (resultado) {
-            if (!resultado.affectedRows) return res.status(404).send("Funcionário não encontrado.");
-            res.sendStatus(204);
-        }).catch(next);
+function editar(req, res) {
+    var idUsuario = req.query.idUsuario;
+    var mercado = req.query.fkSupermercado;
+    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+        res.status(400).send("Informe o usuário e supermercado.");
+        return;
+    }
+    var id = req.params.id;
+    var nome = req.body.nome;
+    var email = req.body.email;
+    if (!validarConta(nome, email)) {
+        res.status(400).send("Confira os dados.");
+        return;
+    }
+    usuarioModel.buscarAcesso(idUsuario, mercado).then(function (resultado) {
+        if (resultado.length == 0 || resultado[0].administrador != 1) {
+            res.status(403).send("Acesso exclusivo do gerente.");
+        } else {
+            return usuarioModel.editar(id, mercado, nome, email).then(function (resultado) {
+                if (resultado.affectedRows == 0) res.status(404).send("Funcionário não encontrado ou conta compartilhada.");
+                else res.sendStatus(204);
+            });
+        }
+    }).catch(function (erro) {
+        if (erro.code == "ER_DUP_ENTRY") res.status(409).send("E-mail já cadastrado.");
+        else res.status(500).send("Erro ao editar funcionário.");
+    });
 }
 
-function excluir(req, res, next) {
-    if (!["1", "2"].includes(req.query.fkSupermercado)) return res.status(400).send("Supermercado inválido.");
-    if (!/^\d+$/.test(req.params.id)) return res.status(400).send("Identificador inválido.");
-    usuarioModel.excluir(req.params.id, req.query.fkSupermercado)
-        .then(function (resultado) {
-            if (!resultado.affectedRows) return res.status(404).send("Funcionário não encontrado.");
-            res.sendStatus(204);
-        }).catch(next);
+function excluir(req, res) {
+    var idUsuario = req.query.idUsuario;
+    var mercado = req.query.fkSupermercado;
+    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+        res.status(400).send("Informe o usuário e supermercado.");
+        return;
+    }
+    var id = req.params.id;
+    usuarioModel.buscarAcesso(idUsuario, mercado).then(function (resultado) {
+        if (resultado.length == 0 || resultado[0].administrador != 1) {
+            res.status(403).send("Acesso exclusivo do gerente.");
+        } else {
+            return usuarioModel.excluir(id, mercado).then(function (resultado) {
+                if (!resultado || resultado.affectedRows == 0) res.status(404).send("Funcionário não encontrado.");
+                else res.sendStatus(204);
+            });
+        }
+    }).catch(function (erro) { res.status(500).send("Erro ao excluir funcionário."); });
 }
 
-module.exports = { autenticar, cadastrar, listar, criar, editar, excluir };
+module.exports = { autenticar, listarLojas, cadastrar, listar, criar, editar, excluir };

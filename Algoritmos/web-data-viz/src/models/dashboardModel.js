@@ -1,9 +1,4 @@
-// src/models/dashboardModel.js
-// O model só conversa com o banco: recebe valores, executa o SQL e devolve as linhas.
-
 var database = require("../database/config");
-
-// Nome e cidade do mercado (topo da dashboard)
 function buscarMercado(idSupermercado) {
     var instrucaoSql = `
         SELECT supermercado.nomeFantasia, endereco.cidade, endereco.uf
@@ -13,56 +8,28 @@ function buscarMercado(idSupermercado) {
     `;
     return database.executar(instrucaoSql, [idSupermercado]);
 }
-
-// Setores do mercado e o local de cada gôndola (menu da dashboard)
 function listarSetores(idSupermercado) {
     var instrucaoSql = `
-        SELECT idSetor, nomeSetor, gondola
+        SELECT idSetor, nomeSetor
         FROM setor
         WHERE fkSupermercado = ?
         ORDER BY nomeSetor;
     `;
     return database.executar(instrucaoSql, [idSupermercado]);
 }
-
-// Passagens e paradas por setor e por semana (segunda a domingo).
-// O controller pede 8 semanas: a atual + as anteriores para calcular o normal.
-// Alimenta: cards, gráfico de fatias, gráfico de linha, "O que fazer".
-function buscarSemanas(idSupermercado, inicio, fim) {
+function buscarLeituras(idSupermercado, inicio, fim) {
     var instrucaoSql = `
-        SELECT idSetor,
-               DATE(DATE_SUB(inicio, INTERVAL WEEKDAY(inicio) DAY)) AS semana,
-               COUNT(*)   AS passagens,
-               SUM(parou) AS paradas
-        FROM vw_passagem
-        WHERE fkSupermercado = ?
-          AND inicio >= ? AND inicio < ?
-        GROUP BY idSetor, semana
-        ORDER BY semana, idSetor;
+        SELECT registro.fkSensor, registro.simulado, registro.dataHora, setor.idSetor
+        FROM registro
+        JOIN sensor ON registro.fkSensor = sensor.idSensor
+        JOIN setor ON sensor.fkSetor = setor.idSetor
+        WHERE setor.fkSupermercado = ?
+          AND registro.dataHora >= ? AND registro.dataHora < ?
+          AND registro.distanciaCm < 90
+        ORDER BY registro.fkSensor, registro.simulado, registro.dataHora;
     `;
     return database.executar(instrucaoSql, [idSupermercado, inicio, fim]);
 }
-
-// Passagens e paradas por setor, dia da semana (0 = segunda) e hora, só da semana atual.
-// Alimenta: mapa de calor, picos, janela de reposição, melhor dia do setor.
-function buscarDiaHora(idSupermercado, inicio, fim) {
-    var instrucaoSql = `
-        SELECT idSetor,
-               WEEKDAY(inicio) AS dia,
-               HOUR(inicio)    AS hora,
-               COUNT(*)        AS passagens,
-               SUM(parou)      AS paradas
-        FROM vw_passagem
-        WHERE fkSupermercado = ?
-          AND inicio >= ? AND inicio < ?
-        GROUP BY idSetor, dia, hora;
-    `;
-    return database.executar(instrucaoSql, [idSupermercado, inicio, fim]);
-}
-
-// Sensores de cada setor na semana: status e em quantas horas de loja aberta (8h às 21h) enviaram leitura.
-// O sensor envia leitura o tempo todo; hora aberta sem nenhuma leitura = sensor parado.
-// Alimenta: aviso "sensor sem dados".
 function buscarSensores(idSupermercado, inicio, fim) {
     var instrucaoSql = `
         SELECT vw_sensor_local.idSensor,
@@ -80,5 +47,16 @@ function buscarSensores(idSupermercado, inicio, fim) {
     `;
     return database.executar(instrucaoSql, [inicio, fim, idSupermercado]);
 }
-
-module.exports = { buscarMercado, listarSetores, buscarSemanas, buscarDiaHora, buscarSensores };
+function buscarCobertura(idSupermercado, inicio, fim) {
+    return database.executar(`SELECT sensor.idSensor, DATE(DATE_SUB(registro.dataHora, INTERVAL WEEKDAY(registro.dataHora) DAY)) AS semana,
+        COUNT(DISTINCT DATE(registro.dataHora), HOUR(registro.dataHora)) AS horas
+        FROM registro JOIN sensor ON sensor.idSensor = registro.fkSensor JOIN setor ON setor.idSetor = sensor.fkSetor
+        WHERE setor.fkSupermercado = ? AND registro.dataHora >= ? AND registro.dataHora < ? AND HOUR(registro.dataHora) BETWEEN 8 AND 21
+        GROUP BY sensor.idSensor, semana`, [idSupermercado, inicio, fim]);
+}
+function buscarOrigem(idSupermercado, inicio, fim) {
+    return database.executar(`SELECT COALESCE(SUM(registro.simulado = 1),0) AS simuladas, COALESCE(SUM(registro.simulado = 0),0) AS reais
+        FROM registro JOIN sensor ON sensor.idSensor = registro.fkSensor JOIN setor ON setor.idSetor = sensor.fkSetor
+        WHERE setor.fkSupermercado = ? AND registro.dataHora >= ? AND registro.dataHora < ?`, [idSupermercado,inicio,fim]);
+}
+module.exports = { buscarMercado, listarSetores, buscarLeituras, buscarSensores, buscarCobertura, buscarOrigem };

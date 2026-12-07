@@ -1,24 +1,13 @@
-// public/js/dashboardParticipacao.js
-// Parte comum da visão geral (index.html) e da página de setor (setor.html).
-// A API já devolve tudo calculado (fatias, notas, textos); aqui só desenhamos.
-
-// ---------- Buscar os dados ----------
-
-// Supermercado do usuário logado. Sem login, volta para a tela de login.
 function mercadoDaSessao() {
     var mercado = sessionStorage.FK_SUPERMERCADO;
-    if (!mercado) {
+    if (!mercado || !sessionStorage.ID_USUARIO) {
         window.location.replace("/login.html");
     }
     return mercado;
 }
-
-// Semana escolhida na URL (?semana=2026-10-19). Vazia = última semana completa.
 function semanaDaUrl() {
     return new URLSearchParams(window.location.search).get("semana") || "";
 }
-
-// Monta o link de uma página da dashboard mantendo a semana escolhida
 function linkDashboard(pagina, idSetor) {
     var parametros = new URLSearchParams();
     if (idSetor) {
@@ -30,17 +19,170 @@ function linkDashboard(pagina, idSetor) {
     var texto = parametros.toString();
     return pagina + (texto ? "?" + texto : "");
 }
+var INTERVALO_AO_VIVO = 5000;
+function segundaDestaSemana() {
+    var hoje = new Date();
+    var diasDesdeSegunda = (hoje.getDay() + 6) % 7;
+    var segunda = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - diasDesdeSegunda);
+    var mes = String(segunda.getMonth() + 1).padStart(2, "0");
+    var dia = String(segunda.getDate()).padStart(2, "0");
+    return segunda.getFullYear() + "-" + mes + "-" + dia;
+}
+function dataTexto(data) {
+    var mes = String(data.getMonth() + 1).padStart(2, "0");
+    var dia = String(data.getDate()).padStart(2, "0");
+    return data.getFullYear() + "-" + mes + "-" + dia;
+}
+function segundaDaSemana(texto) {
+    var partes = texto.split("-");
+    var data = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+    data.setDate(data.getDate() - (data.getDay() + 6) % 7);
+    return dataTexto(data);
+}
+function semanaMostrada() {
+    return semanaDaUrl() || segundaDestaSemana();
+}
+var temporizadorDashboard;
+var versaoDashboard = 0;
+var dashboardCarregada = false;
+var plotarDashboard;
 
-// GET /dashboard/:idSupermercado?semana=... -> JSON com a dashboard inteira
-function buscarDashboard() {
-    var url = "/dashboard/" + mercadoDaSessao();
-    if (semanaDaUrl()) {
-        url += "?semana=" + semanaDaUrl();
+function obterDadosDashboard(plotar) {
+    plotarDashboard = plotar;
+    atualizarDashboard();
+}
+
+function atualizarDashboard() {
+    clearTimeout(temporizadorDashboard);
+    versaoDashboard++;
+    var versao = versaoDashboard;
+
+    buscarDashboardUmaVez().then(function (dados) {
+        if (versao != versaoDashboard) return;
+        plotarDashboard(dados);
+        montarTopo(dados);
+        dashboardCarregada = true;
+        agendarAtualizacao();
+    }).catch(function (erro) {
+        if (versao != versaoDashboard) return;
+        if (!dashboardCarregada) {
+            mostrarErro(erro);
+        } else {
+            console.warn("Falha ao atualizar a dashboard:", erro.message);
+            agendarAtualizacao();
+        }
+    });
+}
+
+function agendarAtualizacao() {
+    temporizadorDashboard = setTimeout(atualizarDashboard, INTERVALO_AO_VIVO);
+}
+
+function montarTopo(dados) {
+    var periodo = document.getElementById("periodo");
+    if (!periodo) {
+        return;
     }
 
+    var topo = document.getElementById("controles_topo");
+    if (!topo) {
+        topo = criarTopo();
+        periodo.style.display = "none";
+        periodo.parentNode.insertBefore(topo, periodo.nextSibling);
+    }
+
+    document.getElementById("nome_mercado").textContent = dados.mercado;
+    sessionStorage.ADMINISTRADOR = dados.administrador;
+    var equipe = document.getElementById("link_equipe");
+    equipe.hidden = Number(dados.administrador) !== 1;
+    equipe.href = linkDashboard("equipe.html");
+    var trocar = document.getElementById("link_trocar");
+    trocar.href = "../selecionar-loja.html" + (semanaDaUrl() ? "?semana=" + encodeURIComponent(semanaDaUrl()) : "");
+    var aviso = document.getElementById("aviso_dados");
+    if (aviso) {
+        var textos = [];
+        if (!dados.loja.dadosCompletos) textos.push("Semana incompleta: os totais mostram apenas as leituras disponíveis; sem avaliação comparativa.");
+        if (!dados.historicoCompleto) textos.push("Histórico insuficiente para comparar quatro semanas.");
+        if (dados.origem && Number(dados.origem.simuladas) > 0) textos.push("Dados demonstrativos: " + milhar(dados.origem.simuladas) + " leituras simuladas e " + milhar(dados.origem.reais) + " leituras físicas nesta semana.");
+        aviso.textContent = textos.join(" ");
+        aviso.hidden = !textos.length;
+    }
+    document.getElementById("texto_semana").textContent = dados.periodo;
+
+    var hora = new Date().toLocaleTimeString("pt-BR");
+    var aoVivo = semanaMostrada() == segundaDestaSemana();
+    var status = document.getElementById("status_atualizacao");
+    status.innerHTML = (aoVivo ? '<i class="bolinha-ao-vivo"></i>ao vivo · ' : "") + "atualizado às " + hora;
+}
+
+function criarTopo() {
+    var topo = document.createElement("div");
+    topo.className = "controles-topo";
+    topo.id = "controles_topo";
+    topo.innerHTML =
+        '<span class="loja-atual"><i class="fa-solid fa-store" aria-hidden="true"></i><span id="nome_mercado"></span></span>' +
+        '<a class="botao-topo" id="link_trocar" href="../selecionar-loja.html" hidden><i class="fa-solid fa-repeat" aria-hidden="true"></i> Trocar loja</a>' +
+        '<div class="controle-menu">' +
+        '    <button type="button" class="botao-topo" id="botao_semana" title="Escolher a semana">' +
+        '        <i class="fa-regular fa-calendar"></i><span id="texto_semana"></span><i class="fa-solid fa-chevron-down seta"></i>' +
+        '    </button>' +
+        '    <input type="date" class="data-escondida" id="data_semana" tabindex="-1" aria-label="Escolha um dia da semana">' +
+        '</div>' +
+        '<a class="botao-topo botao-equipe" id="link_equipe" href="equipe.html" hidden><i class="fa-solid fa-users" aria-hidden="true"></i> Gerenciar equipe</a>' +
+        '<span class="status-atualizacao" id="status_atualizacao"></span>';
+    fetch("/usuarios/" + encodeURIComponent(sessionStorage.ID_USUARIO) + "/lojas")
+        .then(function(resposta) { if (!resposta.ok) throw new Error("Falha ao consultar lojas"); return resposta.json(); })
+        .then(function(lojas) { topo.querySelector("#link_trocar").hidden = lojas.length <= 1; })
+        .catch(function(erro) { console.warn(erro.message); });
+    var botaoSemana = topo.querySelector("#botao_semana");
+    var campoData = topo.querySelector("#data_semana");
+    campoData.max = dataTexto(new Date());
+    botaoSemana.onclick = function () {
+        campoData.value = semanaMostrada();
+        if (campoData.showPicker) {
+            campoData.showPicker();
+        } else {
+            campoData.focus();
+            campoData.click();
+        }
+    };
+    campoData.onchange = function () {
+        if (campoData.value) {
+            escolherSemana(segundaDaSemana(campoData.value));
+        }
+    };
+
+    return topo;
+}
+function escolherSemana(segunda) {
+    var parametros = new URLSearchParams(window.location.search);
+    if (segunda == segundaDestaSemana()) {
+        parametros.delete("semana");
+    } else {
+        parametros.set("semana", segunda);
+    }
+    var texto = parametros.toString();
+    history.replaceState(null, "", window.location.pathname + (texto ? "?" + texto : ""));
+
+    document.getElementById("texto_semana").textContent = "Carregando...";
+    atualizarDashboard();
+}
+function novoGrafico(idCanvas, configuracao) {
+    var canvas = document.getElementById(idCanvas);
+    var antigo = Chart.getChart(canvas);
+    if (antigo) {
+        antigo.destroy();
+        configuracao.options = configuracao.options || {};
+        configuracao.options.animation = false;
+    }
+    return new Chart(canvas, configuracao);
+}
+function buscarDashboardUmaVez() {
+    var url = "/dashboard/" + mercadoDaSessao() + "?semana=" + semanaMostrada() + "&idUsuario=" + sessionStorage.ID_USUARIO;
+
     return fetch(url).then(function (resposta) {
+        if (resposta.status === 401) { sessionStorage.clear(); window.location.replace("/login.html"); }
         if (!resposta.ok) {
-            // A API responde o motivo em texto (400, 404 ou 500)
             return resposta.text().then(function (mensagem) {
                 throw new Error(mensagem);
             });
@@ -48,37 +190,25 @@ function buscarDashboard() {
         return resposta.json();
     });
 }
-
-// Mostra o erro no lugar do conteúdo da página
 function mostrarErro(erro) {
     document.getElementById("conteudo").innerHTML =
         '<div class="cartao"><h2>Não foi possível carregar a dashboard</h2>' +
         '<p class="sub">' + escapar(erro.message) + '</p></div>';
 }
-
-// ---------- Textos ----------
-
-// Evita que um nome vindo do banco seja interpretado como HTML
 function escapar(texto) {
     var div = document.createElement("div");
     div.textContent = texto;
     return div.innerHTML;
 }
-
-// 7210 -> "7.210"
 function milhar(numero) {
     return Number(numero).toLocaleString("pt-BR");
 }
-
-// "13% a 14%" ou "17%" (com sufixo "%"); "35 a 37" ou "35" (sem sufixo)
 function faixa(resultado, sufixo) {
     if (resultado.min == resultado.max) {
         return resultado.min + sufixo;
     }
     return resultado.min + sufixo + " a " + resultado.max + sufixo;
 }
-
-// "subiu de 30% para 33%", "caiu de 13% para 11%" ou "estável em 17%"
 function mudanca(resultado) {
     if (resultado.atual > resultado.antes) {
         return "subiu de " + resultado.antes + "% para " + resultado.atual + "%";
@@ -88,13 +218,9 @@ function mudanca(resultado) {
     }
     return "estável em " + resultado.atual + "%";
 }
-
-// Fora da faixa na tela, mas dentro da margem de 1 ponto
 function textoOscila(resultado) {
     return resultado.oscila ? " · dentro da oscilação normal" : "";
 }
-
-// Selo do veredito. null = semana sem nota (evento, histórico curto ou sensor falhando)
 function selo(veredito) {
     if (veredito == "bom") {
         return '<span class="selo bom"><i class="fa-solid fa-arrow-up"></i> Bom</span>';
@@ -107,8 +233,6 @@ function selo(veredito) {
     }
     return '<span class="selo normal"><i class="fa-solid fa-minus"></i> Sem nota</span>';
 }
-
-// Um card de KPI
 function kpi(titulo, numero, veredito, texto) {
     return '<div class="cartao kpi">' +
         '<h3>' + titulo + '</h3>' +
@@ -116,13 +240,9 @@ function kpi(titulo, numero, veredito, texto) {
         '<p>' + texto + '</p>' +
         '</div>';
 }
-
-// ---------- Partes da página ----------
-
-// Menu de setores. idAtual = setor desta página (null na visão geral)
 function montarMenu(dados, idAtual) {
-    var html = '<span>Ver:</span>' +
-        '<a href="' + linkDashboard("index.html") + '"' + (idAtual ? '' : ' class="ativo"') + '>' +
+    var html = '<span>Setores:</span>' +
+        '<a href="' + linkDashboard("index.html") + '"' + (idAtual ? '' : ' class="ativo" aria-current="page"') + '>' +
         '<i class="fa-solid fa-store"></i> Visão geral</a>';
 
     dados.setores.forEach(function (setor) {
@@ -132,14 +252,12 @@ function montarMenu(dados, idAtual) {
         } else if (setor.fatiaParadas.veredito == "ruim") {
             ponto = '<i class="ponto vermelho" title="Perdeu fatia"></i>';
         }
-        html += '<a href="' + linkDashboard("setor.html", setor.id) + '"' + (setor.id == idAtual ? ' class="ativo"' : '') + '>' +
+        html += '<a href="' + linkDashboard("setor.html", setor.id) + '"' + (setor.id == idAtual ? ' class="ativo" aria-current="page"' : '') + '>' +
             escapar(setor.nome) + ponto + '</a>';
     });
 
     document.getElementById("menu_setores").innerHTML = html;
 }
-
-// Lista do "O que fazer": as ações já vêm prontas da API
 function montarAcoes(acoes) {
     document.getElementById("lista_acoes").innerHTML = acoes.map(function (acao) {
         var link = acao.idSetor ? ' <a href="' + linkDashboard("setor.html", acao.idSetor) + '">Ver setor</a>' : '';
@@ -149,29 +267,28 @@ function montarAcoes(acoes) {
             '</div>';
     }).join("");
 }
-
-// ---------- Gráficos ----------
-
-// Barras deitadas: fatia de cada setor nas paradas da loja.
-// idAtual = setor desta página (as outras barras ficam claras); null na visão geral.
 function desenharBarras(dados, idAtual) {
-    var setores = dados.ordemGrafico.map(function (id) {
-        return dados.setores.filter(function (setor) { return setor.id == id; })[0];
-    });
-    var valores = setores.map(function (setor) { return setor.fatiaParadas.atual; });
+    var setores = [];
+    var valores = [];
+    var nomes = [];
+    var cores = [];
+    for (var i = 0; i < dados.ordemGrafico.length; i++) {
+        var setor = dados.setores.find(function (item) { return item.id == dados.ordemGrafico[i]; });
+        setores.push(setor);
+        valores.push(setor.fatiaParadas.atual);
+        nomes.push(setor.nome);
+        cores.push(idAtual && setor.id != idAtual ? setor.cor + "55" : setor.cor);
+    }
     var maiorValor = Math.max.apply(null, valores.concat([0]));
 
-    new Chart(document.getElementById("grafico_setores"), {
+    novoGrafico("grafico_setores", {
         type: "bar",
         plugins: [ChartDataLabels],
         data: {
-            labels: setores.map(function (setor) { return setor.nome; }),
+            labels: nomes,
             datasets: [{
                 data: valores,
-                // na página de um setor, as barras dos outros ficam transparentes ("55" no fim da cor)
-                backgroundColor: setores.map(function (setor) {
-                    return idAtual && setor.id != idAtual ? setor.cor + "55" : setor.cor;
-                }),
+                backgroundColor: cores,
                 borderRadius: 4,
                 barThickness: 18
             }]
@@ -209,7 +326,7 @@ function desenharBarras(dados, idAtual) {
             scales: {
                 x: {
                     min: 0,
-                    max: Math.ceil((maiorValor + 5) / 5) * 5,   // o maior valor mais uma folga
+                    max: Math.ceil((maiorValor + 5) / 5) * 5,
                     ticks: { callback: function (valor) { return valor + "%"; } }
                 },
                 y: {
@@ -223,7 +340,6 @@ function desenharBarras(dados, idAtual) {
                     }
                 }
             },
-            // clicar numa barra abre a página do setor
             onClick: function (evento, elementos) {
                 if (elementos.length > 0) {
                     window.location.href = linkDashboard("setor.html", setores[elementos[0].index].id);
@@ -235,14 +351,10 @@ function desenharBarras(dados, idAtual) {
         }
     });
 }
-
-// Mapa de calor: passagens da loja por dia e hora (plugin chartjs-chart-matrix)
 function desenharMapa(mapa) {
     var dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
     var horas = ["8h", "9h", "10h", "11h", "12h", "13h", "14h", "15h", "16h", "17h", "18h", "19h", "20h", "21h"];
     var tons = ["#CDE2FB", "#9EC5F4", "#6DA7EC", "#3987E5", "#256ABF", "#184F95", "#0D366B"];
-
-    // um quadradinho para cada dia e hora; guarda o maior valor e os dois picos
     var quadrados = [];
     var maior = 0;
     var picoFimDeSemana = 0;
@@ -260,7 +372,7 @@ function desenharMapa(mapa) {
         }
     }
 
-    new Chart(document.getElementById("grafico_mapa"), {
+    novoGrafico("grafico_mapa", {
         type: "matrix",
         plugins: [ChartDataLabels],
         data: {
@@ -296,7 +408,6 @@ function desenharMapa(mapa) {
                         }
                     }
                 },
-                // escreve o número só nos dois picos
                 datalabels: {
                     color: "white",
                     font: { weight: "bold" },
@@ -318,42 +429,37 @@ function desenharMapa(mapa) {
         }
     });
 }
-
-// Linha: fatia do setor nas paradas, semana a semana, com a faixa normal em cinza
-function desenharLinha(setor, semanasGrafico) {
+function desenharLinha(setor, semanasGrafico, historicoCompleto) {
     var fatia = setor.fatiaParadas;
     var serie = fatia.serie;
-    var rotulos = semanasGrafico.map(function (semana) {
-        return semana.slice(8, 10) + "/" + semana.slice(5, 7);   // "2026-10-19" -> "19/10"
-    });
-    var faixaMinima = serie.map(function () { return fatia.min; });
-    var faixaMaxima = serie.map(function () { return fatia.max; });
-
-    // o ponto da semana atual fica verde (bom), vermelho (ruim) ou azul (normal/sem nota)
-    var coresPontos = serie.map(function (valor, indice) {
-        return indice == serie.length - 1 ? setor.cor : "#2A78D6";
-    });
-
-    // eixo Y com folga em volta da série e da faixa
+    var rotulos = [];
+    var faixaMinima = [];
+    var faixaMaxima = [];
+    var coresPontos = [];
+    for (var i = 0; i < semanasGrafico.length; i++) {
+        var semana = semanasGrafico[i];
+        rotulos.push(semana.slice(8, 10) + "/" + semana.slice(5, 7));
+        faixaMinima.push(historicoCompleto ? fatia.min : null);
+        faixaMaxima.push(historicoCompleto ? fatia.max : null);
+        coresPontos.push(i == serie.length - 1 ? setor.cor : "#2A78D6");
+    }
     var todos = serie.concat([fatia.min, fatia.max]);
     var minimoY = Math.max(0, Math.floor((Math.min.apply(null, todos) - 3) / 5) * 5);
     var maximoY = Math.ceil((Math.max.apply(null, todos) + 3) / 5) * 5;
 
-    new Chart(document.getElementById("grafico_linha"), {
+    novoGrafico("grafico_linha", {
         type: "line",
         plugins: [ChartDataLabels],
         data: {
             labels: rotulos,
             datasets: [
                 {
-                    // linha de baixo da faixa normal (invisível)
                     data: faixaMinima,
                     borderWidth: 0,
                     pointRadius: 0,
                     order: 2
                 },
                 {
-                    // linha de cima da faixa normal: pinta até a de baixo
                     data: faixaMaxima,
                     borderWidth: 0,
                     pointRadius: 0,
@@ -366,7 +472,7 @@ function desenharLinha(setor, semanasGrafico) {
                     data: serie,
                     borderColor: "#2A78D6",
                     borderWidth: 2,
-                    order: 1,              // order menor = desenhado por cima da faixa
+                    order: 1,
                     pointRadius: 6,
                     pointBorderColor: "white",
                     pointBorderWidth: 2,
@@ -385,7 +491,6 @@ function desenharLinha(setor, semanasGrafico) {
                         label: function (contexto) { return contexto.raw + "% das paradas da loja"; }
                     }
                 },
-                // escreve o valor só na semana atual
                 datalabels: {
                     display: function (contexto) {
                         return contexto.datasetIndex == 2 && contexto.dataIndex == serie.length - 1;

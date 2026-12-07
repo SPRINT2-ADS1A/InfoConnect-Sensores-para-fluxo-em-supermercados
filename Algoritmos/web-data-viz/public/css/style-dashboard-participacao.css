@@ -124,6 +124,144 @@ header {
     white-space: nowrap;
 }
 
+/* Topo: botão de mercado, botão de semana e hora da atualização (montados pelo dashboardParticipacao.js) */
+.controles-topo {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.controle-menu {
+    position: relative;
+}
+
+.botao-topo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: white;
+    color: #222222;
+    border: 1px solid #E1E0D9;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.botao-topo:hover,
+.botao-topo[aria-expanded="true"] {
+    border-color: #071957;
+}
+
+.botao-topo:focus-visible {
+    outline: 2px solid #071957;
+    outline-offset: 2px;
+}
+
+.botao-topo > i:first-child {
+    color: #071957;
+}
+
+.botao-topo .seta {
+    font-size: 11px;
+    color: #52514E;
+}
+
+/* O calendário nativo abre a partir deste campo, que fica invisível embaixo do botão */
+.data-escondida {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0;
+    opacity: 0;
+    border: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
+.lista-mercados {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 10;
+    min-width: 240px;
+    background-color: white;
+    border: 1px solid #E1E0D9;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(7, 25, 87, 0.12);
+    padding: 6px;
+}
+
+.lista-mercados[hidden] {
+    display: none;
+}
+
+.lista-titulo {
+    color: #52514E;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 6px 10px 4px;
+}
+
+.lista-aviso {
+    color: #52514E;
+    font-size: 13px;
+    margin: 6px 10px;
+}
+
+.item-mercado {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    padding: 10px;
+    font: inherit;
+    font-size: 14px;
+    color: #222222;
+    text-align: left;
+    cursor: pointer;
+}
+
+.item-mercado:hover {
+    background-color: #F1F0EC;
+}
+
+.item-mercado.atual {
+    font-weight: 600;
+    color: #071957;
+}
+
+.item-mercado .marca {
+    margin-left: auto;
+    color: #0CA30C;
+}
+
+.status-atualizacao {
+    color: #52514E;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.bolinha-ao-vivo {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #0CA30C;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
 /* ---------- Linhas e cartões ---------- */
 .linha {
     display: flex;
@@ -336,3 +474,31 @@ footer {
     font-weight: normal;
     color: #52514E;
 }
+
+.tabela-setores { width:100%; border-collapse:collapse; margin-top:12px; }
+.tabela-setores th,.tabela-setores td { text-align:left; padding:12px; border-bottom:1px solid #dce5d3; }
+.tabela-setores a { color:#387D2D; }
+#aviso_dados { margin:12px 0; border-left:4px solid #b48635; }
+
+/* Navegação do ambiente autenticado */
+[hidden] { display:none !important; }
+.painel-header { min-height: 76px; padding: 0 clamp(18px,4vw,60px); justify-content:space-between; gap:16px; border-bottom:1px solid #e1e5db; }
+.painel-header .logo { width:210px; max-width:45vw; }
+.painel-acoes { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:16px; }
+.acao-header { color:#485C11; text-decoration:none; font-size:14px; font-weight:600; }
+.acao-header:hover { text-decoration:underline; }
+.seletor { gap:8px; }
+.seletor a { border-radius:8px; padding:9px 13px; }
+.seletor a:hover { border-color:#387D2D; }
+.seletor a.ativo { background:#485C11; border-color:#485C11; color:white; }
+.botao-topo { text-decoration:none; box-sizing:border-box; min-height:40px; border-radius:8px; }
+.botao-topo:hover, .botao-topo:focus-visible { border-color:#387D2D; outline-color:#387D2D; }
+.botao-topo > i:first-child, .loja-atual i { color:#387D2D; }
+.loja-atual { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; color:#485C11; max-width:100%; overflow-wrap:anywhere; }
+.botao-equipe { background:#387D2D; color:white; border-color:#387D2D; }
+.botao-equipe > i:first-child { color:white; }
+.botao-equipe:hover { background:#2b6623; }
+.voltar-painel { display:inline-block; color:#387D2D; font-size:14px; font-weight:600; text-decoration:none; margin-top:22px; }
+.equipe-pagina { max-width:1150px; margin:0 auto; padding:0 24px; }
+@media(max-width:850px){.topo{flex-direction:column;align-items:flex-start;gap:12px;} .controles-topo{justify-content:flex-start;} .pagina{margin-left:20px;margin-right:20px;} .equipe-pagina{margin:0 auto;} }
+@media(max-width:500px){.painel-acoes{gap:10px;} .acao-header{font-size:12px;} .painel-header{min-height:65px;} .botao-topo{white-space:normal;} .pagina{margin-left:12px;margin-right:12px;} }

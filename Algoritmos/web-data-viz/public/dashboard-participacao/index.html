@@ -6,28 +6,26 @@
     <title>Visão geral · InfoConnect</title>
     <link rel="stylesheet" href="../css/style-dashboard-participacao.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <!-- Versões fixas: uma atualização grande do Chart.js poderia quebrar o mapa de calor -->
+    
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <!-- Mostra os valores escritos dentro dos gráficos -->
+    
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2"></script>
+    <script src="../js/sessao.js"></script>
     <script src="../js/dashboardParticipacao.js"></script>
 </head>
 <body>
 
-    <header>
+    <header class="painel-header">
         <a href="../index.html"><img src="../img/logoCompleta.png" alt="InfoConnect" class="logo"></a>
-        <nav class="nav-bar">
-            <a href="../index.html">Home</a>
-            <a href="../index.html#sobre">Sobre</a>
-            <a href="../servicos.html">Serviços</a>
-            <a href="../simulador.html">Simulador</a>
-        </nav>
-        <a href="../login.html" class="icone-usuario" aria-label="Minha conta"><i class="fa-regular fa-user"></i></a>
+        <div class="painel-acoes">
+            <a class="acao-header" href="../index.html">Site institucional</a>
+            <a class="acao-header" href="../login.html" onclick="limparSessao(); return false;"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sair</a>
+        </div>
     </header>
 
     <div class="pagina">
-        <!-- Menu de setores: montado com os setores do banco -->
+        
         <nav class="seletor" aria-label="Telas da dashboard" id="menu_setores"></nav>
         <div class="topo">
             <div>
@@ -36,8 +34,9 @@
             <p class="periodo" id="periodo">Carregando...</p>
         </div>
 
+        <p class="cartao sub" id="aviso_dados" hidden role="status"></p>
         <div id="conteudo">
-            <!-- Totais da loja e setores que mais mudaram de fatia -->
+            
             <div class="linha" id="cards"></div>
 
             <div class="linha">
@@ -55,13 +54,17 @@
                 </div>
             </div>
 
-            <!-- O que fazer: as ações vêm prontas da API -->
+            <div class="cartao" style="margin-bottom:20px; overflow:auto">
+                <h2>Resumo por setor</h2>
+                <table class="tabela-setores"><thead><tr><th>Setor</th><th>Passagens</th><th>Paradas</th><th>Fatia nas paradas</th><th>Cobertura</th></tr></thead><tbody id="tabela_setores"></tbody></table>
+            </div>
+            
             <div class="cartao" style="margin-bottom: 20px;">
                 <h2 style="margin-bottom: 16px;">O que fazer</h2>
                 <div id="lista_acoes"></div>
             </div>
 
-            <!-- Calendário de eventos: semanas que ficam fora da comparação -->
+            
             <div class="cartao" style="margin-bottom: 16px;">
                 <h2>Calendário de eventos</h2>
                 <p class="sub">Semanas especiais: os números aparecem sem nota e elas ficam fora da comparação.</p>
@@ -85,22 +88,29 @@
     </footer>
 
     <script>
-        // Busca a dashboard na API e preenche a página
-        buscarDashboard()
-            .then(function (dados) {
+        obterDadosDashboard(plotarGrafico);
+
+        function plotarGrafico(dados) {
                 document.getElementById("periodo").textContent = dados.mercado + " · " + dados.periodo;
                 montarMenu(dados, null);
                 montarCards(dados);
+                montarTabela(dados.setores);
                 document.getElementById("sub_barras").textContent =
                     "A parte das paradas da loja que ficou com cada setor. Os " + dados.ordemGrafico.length +
                     " somam 100%. Clique em uma barra para ver o setor.";
                 desenharBarras(dados, null);
                 desenharMapa(dados.loja.mapa);
                 montarAcoes(dados.acoes);
-            })
-            .catch(mostrarErro);
+        }
+        function montarTabela(setores) {
+            var html = "";
+            for (var i = 0; i < setores.length; i++) {
+                var setor = setores[i];
+                html += '<tr><td><a href="' + linkDashboard("setor.html", setor.id) + '">' + escapar(setor.nome) + '</a></td><td>' + milhar(setor.passagens) + '</td><td>' + milhar(setor.paradas) + '</td><td>' + setor.fatiaParadas.atual + '%</td><td>' + (setor.dadosCompletos ? "Completa" : "Parcial") + '</td></tr>';
+            }
+            document.getElementById("tabela_setores").innerHTML = html;
+        }
 
-        // Os 4 cards: totais da loja e os setores que mais ganharam e perderam fatia
         function montarCards(dados) {
             var passaram = dados.loja.passaram;
             var pararam = dados.loja.pararam;
@@ -108,26 +118,23 @@
             var cards = [
                 kpi("Passaram na semana", milhar(passaram.atual), passaram.veredito,
                     "passagens nos " + dados.loja.setoresNaConta + " setores · costume desta loja: " +
-                    milhar(passaram.min) + " a " + milhar(passaram.max) + textoOscila(passaram)),
-                // A nota do "Pararam" vem de quantos de cada 100 que passaram pararam
+                    (dados.historicoCompleto ? milhar(passaram.min) + " a " + milhar(passaram.max) + textoOscila(passaram) : "histórico insuficiente")),
                 kpi("Pararam na semana", milhar(pararam.total), pararam.veredito,
                     "<b>" + pararam.atual + " de cada 100</b> pessoas que passaram pararam · normal: " +
-                    faixa(pararam, "") + " de cada 100" + textoOscila(pararam)),
+                    (dados.historicoCompleto ? faixa(pararam, "") + " de cada 100" + textoOscila(pararam) : "histórico insuficiente")),
                 cardDestaque("Setor que mais ganhou fatia", dados, dados.maisGanhou, "bom", "acima"),
                 cardDestaque("Setor que mais perdeu fatia", dados, dados.maisPerdeu, "ruim", "abaixo")
             ];
 
             document.getElementById("cards").innerHTML = cards.join("");
         }
-
-        // Card do setor que mais ganhou (ou perdeu) fatia. Sem setor: "Nenhum".
         function cardDestaque(titulo, dados, idSetor, veredito, lado) {
             if (!idSetor) {
-                var texto = dados.evento ? "semana de evento: sem comparação" : "nenhum setor ficou " + lado + " do normal";
-                return kpi(titulo, "Nenhum", dados.evento ? null : "normal", texto);
+                var texto = dados.evento ? "semana de evento: sem comparação" : !dados.loja.dadosCompletos || !dados.historicoCompleto ? "sem comparação confiável" : "nenhum setor ficou " + lado + " do normal";
+                return kpi(titulo, "Nenhum", dados.evento || !dados.loja.dadosCompletos || !dados.historicoCompleto ? null : "normal", texto);
             }
 
-            var setor = dados.setores.filter(function (s) { return s.id == idSetor; })[0];
+            var setor = dados.setores.find(function (s) { return s.id == idSetor; });
             return kpi(titulo, escapar(setor.nome), veredito,
                 "fatia das paradas da loja " + mudanca(setor.fatiaParadas) + " · normal: " + faixa(setor.fatiaParadas, "%"));
         }
