@@ -7,7 +7,7 @@ var express = require('express');
 var path = require('path');
 
 var PORTA_APP = process.env.APP_PORT || 3333;
-var HOST_APP = '127.0.0.1';
+var HOST_APP = '0.0.0.0';
 
 var app = express();
 
