@@ -518,18 +518,16 @@ function agruparPassagens(leituras) {
     var passagens = [];
     var passagem;
     var sensorAnterior;
-    var simuladoAnterior;
     var horaAnterior;
     for (var i = 0; i < leituras.length; i++) {
         var leitura = leituras[i];
         var hora = new Date(leitura.dataHora.replace(" ", "T")).getTime();
-        if (i == 0 || sensorAnterior != leitura.fkSensor || simuladoAnterior != leitura.simulado || hora - horaAnterior > 2000) {
+        if (i == 0 || sensorAnterior != leitura.fkSensor || hora - horaAnterior > 2000) {
             passagem = { idSetor: leitura.idSetor, inicio: leitura.dataHora, horaInicio: hora, parou: 0 };
             passagens.push(passagem);
         }
         if (hora - passagem.horaInicio >= 2000) passagem.parou = 1;
         sensorAnterior = leitura.fkSensor;
-        simuladoAnterior = leitura.simulado;
         horaAnterior = hora;
     }
     return passagens;

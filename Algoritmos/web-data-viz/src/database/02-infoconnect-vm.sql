@@ -87,7 +87,6 @@ CREATE TABLE sensor (
 CREATE TABLE registro (
     idRegistro BIGINT PRIMARY KEY AUTO_INCREMENT,
     dataHora DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    simulado TINYINT NOT NULL DEFAULT 0,
     distanciaCm DECIMAL(6,2) NOT NULL,
     fkSensor INT NOT NULL,
 
@@ -112,8 +111,8 @@ JOIN setor
 
 START TRANSACTION;
 INSERT INTO gestor (nome, cpf, email, telefoneContato) VALUES
-    ('Ana Souza',  '12345678901', 'ana@example.com',   '11988880001'),
-    ('Pedro Lima', '23456789012', 'pedro@example.com', '11988880002');
+    ('Ana Souza',  '12345678901', 'ana@gmail.com',   '11988880001'),
+    ('Bruno Santos', '23456789012', 'bruno@gmail.com', '11988880002');
 
 INSERT INTO endereco (uf, cidade, logradouro, numero, cep) VALUES
     ('SP', 'São Paulo', 'Rua das Flores',    '120', '04101000'),
@@ -125,36 +124,24 @@ INSERT INTO supermercado (nomeFantasia, cnpj, fkGestor, fkEndereco) VALUES
 
 INSERT INTO endereco (uf, cidade, logradouro, numero, cep) VALUES
     ('SP', 'São Paulo', 'Rua Bela Vista', '800', '01310000'),
-    ('SP', 'São Paulo', 'Avenida Primavera', '1500', '04501000'),
-    ('SP', 'Campinas', 'Rua do Horizonte', '45', '13010000'),
-    ('SP', 'Santos', 'Avenida Santa Luzia', '210', '11010000'),
-    ('SP', 'São Paulo', 'Rua dos Jardins', '77', '01401000');
+    ('SP', 'São Paulo', 'Avenida Primavera', '1500', '04501000');
 INSERT INTO supermercado (nomeFantasia, cnpj, fkGestor, fkEndereco) VALUES
     ('Mercado Bela Vista', '11222333000144', 1, 3),
-    ('Mercado Primavera', '22333444000155', 1, 4),
-    ('Mercado Horizonte', '33444555000166', 1, 5),
-    ('Mercado Santa Luzia', '44555666000177', 1, 6),
-    ('Mercado Jardim', '55666777000188', 1, 7);
+    ('Mercado Primavera', '22333444000155', 2, 4);
 
 INSERT INTO usuario (nome, email, senha) VALUES
-    ('Ana Souza', 'ana@example.com', 'TesteAurora01'),
-    ('Bruno Santos', 'bruno@example.com', 'TesteAurora02'),
-    ('Pedro Lima', 'pedro@example.com', 'TesteCentral01'),
-    ('Julia Costa', 'julia@example.com', 'TesteCentral02'),
-    ('Rafael Moreira', 'rafael@example.com', 'TesteRede01');
+    ('Ana Souza', 'ana@gmail.com', 'Ana@1234'),
+    ('Bruno Santos', 'bruno@gmail.com', 'Bruno@123'),
+    ('Bia Costa', 'bia@gmail.com', 'Bia@1234'),
+    ('Leo Lima', 'leo@gmail.com', 'Leo@1234'),
+    ('Julia Costa', 'julia@gmail.com', 'Julia@123'),
+    ('Pedro Lima', 'pedro@gmail.com', 'Pedro@123');
 
 INSERT INTO acesso (fkUsuario, fkSupermercado, administrador) VALUES
-    (1, 1, 1),
-    (2, 1, 0),
-    (3, 2, 1),
-    (4, 2, 0),
-    (5, 1, 0),
-    (5, 2, 0),
-    (1, 3, 1),
-    (1, 4, 1),
-    (1, 5, 1),
-    (1, 6, 1),
-    (1, 7, 1);
+    (1, 1, 1), (1, 3, 1),
+    (2, 2, 1), (2, 4, 1),
+    (3, 1, 0), (4, 3, 0),
+    (5, 2, 0), (6, 4, 0);
 
 INSERT INTO setor (nomeSetor, fkSupermercado) VALUES
     ('Bebidas', 1),
@@ -173,20 +160,7 @@ INSERT INTO setor (nomeSetor, fkSupermercado) VALUES
     ('Hortifruti', 4),
     ('Padaria', 4),
     ('Açougue', 4),
-    ('Limpeza', 4),
-    ('Bebidas', 5),
-    ('Mercearia', 5),
-    ('Frios', 5),
-    ('Bebidas', 6),
-    ('Hortifruti', 6),
-    ('Padaria', 6),
-    ('Frios', 6),
-    ('Higiene', 6),
-    ('Limpeza', 6),
-    ('Hortifruti', 7),
-    ('Padaria', 7),
-    ('Mercearia', 7),
-    ('Higiene', 7);
+    ('Limpeza', 4);
 
 INSERT INTO sensor (tipoSensor, status, fkSetor) SELECT 'HC-SR04', 'Ativo', idSetor FROM setor ORDER BY idSetor;
 
@@ -198,48 +172,48 @@ CREATE TEMPORARY TABLE horas_demo (hora INT);
 INSERT INTO dias_demo VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9), (10), (11), (12), (13), (14), (15), (16), (17), (18), (19), (20), (21), (22), (23), (24), (25), (26), (27), (28), (29), (30), (31), (32), (33), (34), (35), (36), (37), (38), (39), (40), (41), (42), (43), (44), (45), (46), (47), (48), (49), (50), (51), (52), (53), (54), (55), (56), (57), (58), (59), (60), (61), (62);
 INSERT INTO horas_demo VALUES (8), (9), (10), (11), (12), (13), (14), (15), (16), (17), (18), (19), (20), (21);
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 10)), 65, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 10)), 65, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE();
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 11)), 60, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 11)), 60, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + dia + hora, 3) != 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 12)), 55, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 4, 12)), 55, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + dia + hora, 3) != 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 10)), 70, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 10)), 70, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE();
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 11)), 65, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 11)), 65, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + FLOOR(dia / 7) + hora, 4) = 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 12)), 60, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 22, 12)), 60, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + FLOOR(dia / 7) + hora, 4) = 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 40, 10)), 75, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 40, 10)), 75, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + dia + hora, 4) != 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 48, 10)), 70, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 48, 10)), 70, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE() AND MOD(idSensor + FLOOR(dia / 7) + hora, 3) = 0;
 
-INSERT INTO registro (dataHora, distanciaCm, fkSensor, simulado)
-SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 59, 0)), 160, idSensor, 1
+INSERT INTO registro (dataHora, distanciaCm, fkSensor)
+SELECT TIMESTAMP(DATE_ADD(@inicio, INTERVAL dia DAY), MAKETIME(hora, 59, 0)), 160, idSensor
 FROM sensor JOIN dias_demo ON 1 = 1 JOIN horas_demo ON 1 = 1
 WHERE DATE_ADD(@inicio, INTERVAL dia DAY) < CURDATE();
 
@@ -250,7 +224,7 @@ SELECT idSupermercado, nomeFantasia FROM supermercado ORDER BY idSupermercado;
 SELECT usuario.nome, supermercado.nomeFantasia, acesso.administrador
 FROM acesso JOIN usuario ON usuario.idUsuario = acesso.fkUsuario
 JOIN supermercado ON supermercado.idSupermercado = acesso.fkSupermercado;
-SELECT simulado, COUNT(*) AS leituras FROM registro GROUP BY simulado;
+SELECT COUNT(*) AS leituras FROM registro;
 
 COMMIT;
 

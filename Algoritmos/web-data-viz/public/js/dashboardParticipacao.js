@@ -103,7 +103,7 @@ function montarTopo(dados) {
         var textos = [];
         if (!dados.loja.dadosCompletos) textos.push("Semana incompleta: os totais mostram apenas as leituras disponíveis; sem avaliação comparativa.");
         if (!dados.historicoCompleto) textos.push("Histórico insuficiente para comparar quatro semanas.");
-        if (dados.origem && Number(dados.origem.simuladas) > 0) textos.push("Dados demonstrativos: " + milhar(dados.origem.simuladas) + " leituras simuladas e " + milhar(dados.origem.reais) + " leituras físicas nesta semana.");
+        textos.push("Ambiente demonstrativo: o histórico inicial contém dados fictícios.");
         aviso.textContent = textos.join(" ");
         aviso.hidden = !textos.length;
     }
@@ -178,7 +178,7 @@ function novoGrafico(idCanvas, configuracao) {
     return new Chart(canvas, configuracao);
 }
 function buscarDashboardUmaVez() {
-    var url = "/dashboard/" + mercadoDaSessao() + "?semana=" + semanaMostrada() + "&idUsuario=" + sessionStorage.ID_USUARIO;
+    var url = "/dashboard/" + mercadoDaSessao() + "?semana=" + semanaMostrada();
 
     return fetch(url).then(function (resposta) {
         if (resposta.status === 401) { sessionStorage.clear(); window.location.replace("/login.html"); }

@@ -22,9 +22,9 @@ function verificarHistorico(base, sensores, cobertura) {
 
 function buscarDashboard(req, res) {
     var idSupermercado = Number(req.params.idSupermercado);
-    var idUsuario = Number(req.query.idUsuario);
+    var idUsuario = req.idUsuario;
     var semanaAtual = req.query.semana || regras.ultimaSemanaCompleta(new Date());
-    if (!idSupermercado || !idUsuario || typeof semanaAtual != "string" || semanaAtual.length != 10 || regras.somarDias(semanaAtual, 0) != semanaAtual || new Date(semanaAtual + "T12:00:00").getDay() != 1) {
+    if (!Number.isInteger(idSupermercado) || idSupermercado < 1 || !idUsuario || typeof semanaAtual != "string" || semanaAtual.length != 10 || regras.somarDias(semanaAtual, 0) != semanaAtual || new Date(semanaAtual + "T12:00:00").getDay() != 1) {
         res.status(400).send("Informe o supermercado, usuário e a segunda-feira da semana.");
         return;
     }
@@ -70,12 +70,10 @@ function buscarDados(idSupermercado, semanaAtual, inicio, fim, administrador, re
         return dashboardModel.buscarCobertura(idSupermercado, inicio, semanaAtual);
     }).then(function (resultado) {
         cobertura = resultado;
-        return dashboardModel.buscarOrigem(idSupermercado, semanaAtual, fim);
-    }).then(function (origem) {
         if (mercado.length == 0) {
             res.status(404).send("Supermercado não encontrado.");
         } else {
-            var dashboard = montarDashboard(mercado[0].nomeFantasia, administrador, semanaAtual, setores, semanas, diaHora, linhasSensores, cobertura, origem[0]);
+            var dashboard = montarDashboard(mercado[0].nomeFantasia, administrador, semanaAtual, setores, semanas, diaHora, linhasSensores, cobertura);
             res.json(dashboard);
         }
     }).catch(function (erro) {
@@ -84,7 +82,7 @@ function buscarDados(idSupermercado, semanaAtual, inicio, fim, administrador, re
     });
 }
 
-function montarDashboard(mercado, administrador, semanaAtual, setores, semanas, diaHora, linhasSensores, cobertura, origem) {
+function montarDashboard(mercado, administrador, semanaAtual, setores, semanas, diaHora, linhasSensores, cobertura) {
     var sensores = regras.avaliarSensores(setores, linhasSensores);
     var base = regras.semanasDaBase(semanaAtual);
     var historicoCompleto = verificarHistorico(base, linhasSensores, cobertura);
@@ -108,7 +106,6 @@ function montarDashboard(mercado, administrador, semanaAtual, setores, semanas, 
         mercado: mercado,
         administrador: administrador,
         historicoCompleto: historicoCompleto,
-        origem: origem,
         semana: semanaAtual,
         periodo: regras.textoPeriodo(semanaAtual),
         evento: indicadores.evento,

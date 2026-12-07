@@ -1,3 +1,9 @@
 # dat-acquino — InfoConnect
 
-Execute `npm install` e `npm start` com o MySQL e Arduino ligados. O gráfico está em http://127.0.0.1:3300. Veja o README da raiz para as configurações de porta, sensor, túnel SSH e simulação.
+`npm install` e `npm start` para o banco local (`.env.dev`).
+
+Na VM via túnel SSH, no PowerShell: `$env:AMBIENTE_PROCESSO="producao"; npm start` (`.env`, porta 3307). Para retornar ao local: `Remove-Item Env:AMBIENTE_PROCESSO`.
+
+Cada leitura gera três INSERTs: sensor 1 real, sensor 2 +20 cm e sensor 5 -30 cm (simulados). Confira os IDs no seu banco. Gráfico: http://localhost:3300.
+
+Base: https://github.com/BandTec/dat-acqu-ino (MIT). Use apenas credenciais de demonstração nos arquivos versionados.

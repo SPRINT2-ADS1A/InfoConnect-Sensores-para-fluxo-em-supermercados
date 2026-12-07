@@ -8,7 +8,7 @@ function requisicao(url, opcoes) {
     if (sessionStorage.ADMINISTRADOR !== "1" || !sessionStorage.FK_SUPERMERCADO) {
         return Promise.reject(new Error("Entre com uma conta de gerente."));
     }
-    return fetch(url + "?fkSupermercado=" + sessionStorage.FK_SUPERMERCADO + "&idUsuario=" + sessionStorage.ID_USUARIO, opcoes)
+    return fetch(url + "?fkSupermercado=" + sessionStorage.FK_SUPERMERCADO, opcoes)
         .then(function (resposta) {
             if (resposta.status == 401) window.location.replace("/login.html");
             if (resposta.ok) return resposta;

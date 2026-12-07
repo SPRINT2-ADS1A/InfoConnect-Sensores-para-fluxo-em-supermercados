@@ -14,6 +14,9 @@ function validarSessao() {
 }
 
 function limparSessao() {
-    sessionStorage.clear();
-    window.location = "/login.html";
+    fetch("/usuarios/sair", { method: "POST" }).then(function (resposta) {
+        if (!resposta.ok) throw new Error("Não foi possível sair.");
+        sessionStorage.clear();
+        window.location = "/login.html";
+    }).catch(function () { alert("Não foi possível encerrar a sessão. Tente novamente."); });
 }

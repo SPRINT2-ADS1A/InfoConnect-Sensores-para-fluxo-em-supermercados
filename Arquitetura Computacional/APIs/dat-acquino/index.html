@@ -113,7 +113,7 @@
             data: {
                 labels: [],
                 datasets: [{
-                    label: 'Distância — Sensor 3 (simulado)',
+                    label: 'Distância — Sensor 5 (simulado)',
                     data: [],
                     borderColor: '#C87920',
                     backgroundColor: '#C87920',
@@ -191,9 +191,11 @@
                                 }
 
                                 grafico.data.labels.push(tempo[sensor]++);
-                                grafico.data.datasets[0].data.push(
-                                    distancia + acrescimo
-                                );
+                                var valor = distancia + acrescimo;
+                                if (acrescimo != 0) {
+                                    valor = Math.max(2, Math.min(400, valor));
+                                }
+                                grafico.data.datasets[0].data.push(valor);
                             }
                         });
 
@@ -209,8 +211,8 @@
 
         setInterval(() => {
             obterDados(sensor1, 'digital', 'sensor1', 0);
-            obterDados(sensor2, 'digital', 'sensor2', 25);
-            obterDados(sensor3, 'digital', 'sensor3', 40);
+            obterDados(sensor2, 'digital', 'sensor2', 20);
+            obterDados(sensor3, 'digital', 'sensor3', -30);
         }, 1000);
     </script>
 

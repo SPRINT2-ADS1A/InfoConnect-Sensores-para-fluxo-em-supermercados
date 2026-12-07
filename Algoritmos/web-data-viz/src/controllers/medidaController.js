@@ -1,5 +1,17 @@
 
 var medidaModel = require("../models/medidaModel");
+var usuarioModel = require("../models/usuarioModel");
+
+// Antes de consultar as medidas, o servidor verifica o vínculo da conta autenticada.
+function consultarComAcesso(req, res, idSupermercado, consulta) {
+    return usuarioModel.buscarAcesso(req.idUsuario, idSupermercado).then(function (acessos) {
+        if (acessos.length == 0) return res.status(403).send("Supermercado não vinculado ao usuário.");
+        return consulta().then(function (resultado) { res.json(resultado); });
+    }).catch(function (erro) {
+        console.log("Erro ao consultar medidas:", erro.message);
+        res.status(500).send("Erro ao consultar medidas.");
+    });
+}
 
 function listarSetores(req, res) {
     var idSupermercado = Number(req.params.idSupermercado);
@@ -7,14 +19,9 @@ function listarSetores(req, res) {
     if (!Number.isInteger(idSupermercado) || idSupermercado < 1) {
         res.status(400).send("Informe um supermercado válido.");
     } else {
-        medidaModel.listarSetores(idSupermercado)
-            .then(function (resultado) {
-                res.json(resultado);
-            })
-            .catch(function (erro) {
-                console.log("Erro ao listar os setores:", erro.message);
-                res.status(500).send("Erro ao listar os setores.");
-            });
+        consultarComAcesso(req, res, idSupermercado, function () {
+            return medidaModel.listarSetores(idSupermercado);
+        });
     }
 }
 
@@ -32,14 +39,9 @@ function buscarAproximacoes(req, res) {
     } else if (inicio >= fim) {
         res.status(400).send("A data final deve ser posterior à data inicial.");
     } else {
-        medidaModel.buscarAproximacoes(idSupermercado, inicio, fim)
-            .then(function (resultado) {
-                res.json(resultado);
-            })
-            .catch(function (erro) {
-                console.log("Erro ao buscar as aproximações:", erro.message);
-                res.status(500).send("Erro ao buscar as aproximações.");
-            });
+        consultarComAcesso(req, res, idSupermercado, function () {
+            return medidaModel.buscarAproximacoes(idSupermercado, inicio, fim);
+        });
     }
 }
 

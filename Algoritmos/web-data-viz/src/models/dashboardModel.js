@@ -19,14 +19,14 @@ function listarSetores(idSupermercado) {
 }
 function buscarLeituras(idSupermercado, inicio, fim) {
     var instrucaoSql = `
-        SELECT registro.fkSensor, registro.simulado, registro.dataHora, setor.idSetor
+        SELECT registro.fkSensor, registro.dataHora, setor.idSetor
         FROM registro
         JOIN sensor ON registro.fkSensor = sensor.idSensor
         JOIN setor ON sensor.fkSetor = setor.idSetor
         WHERE setor.fkSupermercado = ?
           AND registro.dataHora >= ? AND registro.dataHora < ?
           AND registro.distanciaCm < 90
-        ORDER BY registro.fkSensor, registro.simulado, registro.dataHora;
+        ORDER BY registro.fkSensor, registro.dataHora;
     `;
     return database.executar(instrucaoSql, [idSupermercado, inicio, fim]);
 }
@@ -54,9 +54,4 @@ function buscarCobertura(idSupermercado, inicio, fim) {
         WHERE setor.fkSupermercado = ? AND registro.dataHora >= ? AND registro.dataHora < ? AND HOUR(registro.dataHora) BETWEEN 8 AND 21
         GROUP BY sensor.idSensor, semana`, [idSupermercado, inicio, fim]);
 }
-function buscarOrigem(idSupermercado, inicio, fim) {
-    return database.executar(`SELECT COALESCE(SUM(registro.simulado = 1),0) AS simuladas, COALESCE(SUM(registro.simulado = 0),0) AS reais
-        FROM registro JOIN sensor ON sensor.idSensor = registro.fkSensor JOIN setor ON setor.idSetor = sensor.fkSetor
-        WHERE setor.fkSupermercado = ? AND registro.dataHora >= ? AND registro.dataHora < ?`, [idSupermercado,inicio,fim]);
-}
-module.exports = { buscarMercado, listarSetores, buscarLeituras, buscarSensores, buscarCobertura, buscarOrigem };
+module.exports = { buscarMercado, listarSetores, buscarLeituras, buscarSensores, buscarCobertura };

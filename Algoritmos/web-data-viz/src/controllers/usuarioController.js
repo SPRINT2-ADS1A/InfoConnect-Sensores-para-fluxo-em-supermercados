@@ -1,4 +1,5 @@
 var usuarioModel = require("../models/usuarioModel");
+var sessao = require("../sessao");
 
 function autenticar(req, res) {
     var email = req.body.emailServer;
@@ -10,6 +11,7 @@ function autenticar(req, res) {
     } else {
         usuarioModel.autenticar(email.trim().toLowerCase(), senha).then(function (resultado) {
             if (resultado.length > 0) {
+                sessao.iniciar(req, res, resultado[0].id);
                 res.json({
                     id: resultado[0].id,
                     nome: resultado[0].nome,
@@ -34,7 +36,10 @@ function listarLojas(req, res) {
         res.status(400).send("Usuário inválido.");
         return;
     }
-    usuarioModel.listarLojas(req.params.idUsuario)
+    if (Number(req.params.idUsuario) !== req.idUsuario) {
+        return res.status(403).send("Você só pode consultar suas próprias lojas.");
+    }
+    usuarioModel.listarLojas(req.idUsuario)
         .then(function (lojas) {
             res.json(lojas);
         })
@@ -71,7 +76,7 @@ function cadastrar(req, res) {
     } else if (uf.length != 2 || !validarConta(nome, email)) {
         res.status(400).send("Confira os campos do cadastro.");
     } else if (!validarSenha(senha)) {
-        res.status(400).send("A senha precisa ter entre 8 e 72 caracteres.");
+        res.status(400).send("A senha precisa ter de 8 a 72 caracteres, maiúscula, minúscula, número e símbolo.");
     } else {
         var dadosCadastro = {
             nomeFantasia: nomeFantasia,
@@ -116,13 +121,13 @@ function validarConta(nome, email) {
 }
 
 function validarSenha(senha) {
-    return typeof senha == "string" && senha.length >= 8 && senha.length <= 72;
+    return typeof senha == "string" && senha.length >= 8 && senha.length <= 72 && /[A-Z]/.test(senha) && /[a-z]/.test(senha) && /[0-9]/.test(senha) && /[^A-Za-z0-9\s]/.test(senha);
 }
 
 function listar(req, res) {
-    var idUsuario = req.query.idUsuario;
+    var idUsuario = req.idUsuario;
     var mercado = req.query.fkSupermercado;
-    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+    if (typeof mercado != "string" || !Number.isInteger(Number(mercado)) || Number(mercado) < 1) {
         res.status(400).send("Informe o usuário e supermercado.");
         return;
     }
@@ -138,9 +143,9 @@ function listar(req, res) {
 }
 
 function criar(req, res) {
-    var idUsuario = req.query.idUsuario;
+    var idUsuario = req.idUsuario;
     var mercado = req.query.fkSupermercado;
-    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+    if (typeof mercado != "string" || !Number.isInteger(Number(mercado)) || Number(mercado) < 1) {
         res.status(400).send("Informe o usuário e supermercado.");
         return;
     }
@@ -166,9 +171,9 @@ function criar(req, res) {
 }
 
 function editar(req, res) {
-    var idUsuario = req.query.idUsuario;
+    var idUsuario = req.idUsuario;
     var mercado = req.query.fkSupermercado;
-    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+    if (typeof mercado != "string" || !Number.isInteger(Number(mercado)) || Number(mercado) < 1) {
         res.status(400).send("Informe o usuário e supermercado.");
         return;
     }
@@ -195,9 +200,9 @@ function editar(req, res) {
 }
 
 function excluir(req, res) {
-    var idUsuario = req.query.idUsuario;
+    var idUsuario = req.idUsuario;
     var mercado = req.query.fkSupermercado;
-    if (typeof idUsuario != "string" || typeof mercado != "string" || !Number(idUsuario) || !Number(mercado)) {
+    if (typeof mercado != "string" || !Number.isInteger(Number(mercado)) || Number(mercado) < 1) {
         res.status(400).send("Informe o usuário e supermercado.");
         return;
     }

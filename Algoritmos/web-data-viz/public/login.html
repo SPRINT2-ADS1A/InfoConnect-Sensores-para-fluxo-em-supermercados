@@ -32,16 +32,17 @@
             <div class="direita">
                 <div class="campo">
                     <label for="ipt_email">E-mail:</label>
-                    <input id="ipt_email" type="email" placeholder="nome@exemplo.com" autocomplete="username">
+                    <input id="ipt_email" type="email" placeholder="ana@gmail.com" autocomplete="username">
                 </div>
 
                 <div class="campo">
                     <label for="ipt_senha">Senha:</label>
-                    <input id="ipt_senha" type="password" placeholder="********" autocomplete="current-password">
+                    <input id="ipt_senha" type="password" placeholder="Ana@1234" autocomplete="current-password">
                 </div>
 
                 <button class="btn-entrar" onclick="entrar()">Entrar</button>
 
+                <p style="font-size: 12px; margin: 8px 0;">Demonstração: ana@gmail.com / Ana@1234<br>bruno@gmail.com / Bruno@123</p>
                 <div id="div_mensagem" class="loginvalido login_sucesso" role="status"></div>
                 <div id="div_mensagem2" class="loginvalido login_erro" role="alert"></div>
 
@@ -53,6 +54,9 @@
     </main>
 
     <script>
+        document.addEventListener("keydown", function (evento) {
+            if (evento.key === "Enter" && (document.activeElement === ipt_email || document.activeElement === ipt_senha)) entrar();
+        });
         function entrar() {
             var emailVar = ipt_email.value.trim();
             var senhaVar = ipt_senha.value;
